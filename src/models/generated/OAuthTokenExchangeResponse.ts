@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from './runtime.js';
+import type { QrFallback } from './QrFallback.js';
+import {
+    QrFallbackFromJSON,
+    QrFallbackFromJSONTyped,
+    QrFallbackToJSON,
+    QrFallbackToJSONTyped,
+} from './QrFallback.js';
+
 /**
  *
  * @export
@@ -43,6 +51,18 @@ export interface OAuthTokenExchangeResponse {
      * @memberof OAuthTokenExchangeResponse
      */
     scope?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof OAuthTokenExchangeResponse
+     */
+    store_creation?: OAuthTokenExchangeResponseStoreCreationEnum;
+    /**
+     *
+     * @type {QrFallback}
+     * @memberof OAuthTokenExchangeResponse
+     */
+    qr_fallback?: QrFallback;
 }
 
 
@@ -57,6 +77,16 @@ export const OAuthTokenExchangeResponseTokenTypeEnum = {
     ACCESS_TOKEN: 'access_token'
 } as const;
 export type OAuthTokenExchangeResponseTokenTypeEnum = typeof OAuthTokenExchangeResponseTokenTypeEnum[keyof typeof OAuthTokenExchangeResponseTokenTypeEnum];
+
+/**
+ * @export
+ */
+export const OAuthTokenExchangeResponseStoreCreationEnum = {
+    ALLOWED: 'ALLOWED',
+    APPROVAL_REQUIRED: 'APPROVAL_REQUIRED',
+    UNAVAILABLE: 'UNAVAILABLE'
+} as const;
+export type OAuthTokenExchangeResponseStoreCreationEnum = typeof OAuthTokenExchangeResponseStoreCreationEnum[keyof typeof OAuthTokenExchangeResponseStoreCreationEnum];
 
 
 /**
@@ -80,6 +110,8 @@ export function OAuthTokenExchangeResponseFromJSONTyped(json: any, ignoreDiscrim
         'token_type': json['token_type'] == null ? undefined : json['token_type'],
         'expires_in': json['expires_in'] == null ? undefined : json['expires_in'],
         'scope': json['scope'] == null ? undefined : json['scope'],
+        'store_creation': json['store_creation'] == null ? undefined : json['store_creation'],
+        'qr_fallback': json['qr_fallback'] == null ? undefined : QrFallbackFromJSON(json['qr_fallback']),
     };
 }
 
@@ -98,5 +130,7 @@ export function OAuthTokenExchangeResponseToJSONTyped(value?: OAuthTokenExchange
         'token_type': value['token_type'],
         'expires_in': value['expires_in'],
         'scope': value['scope'],
+        'store_creation': value['store_creation'],
+        'qr_fallback': QrFallbackToJSON(value['qr_fallback']),
     };
 }

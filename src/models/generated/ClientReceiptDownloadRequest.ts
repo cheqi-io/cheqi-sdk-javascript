@@ -37,6 +37,12 @@ export interface ClientReceiptDownloadRequest {
      * @memberof ClientReceiptDownloadRequest
      */
     templateHash?: string | null;
+    /**
+     * Issuing store owned by the selected company. Required for a selected-store permission.
+     * @type {string}
+     * @memberof ClientReceiptDownloadRequest
+     */
+    storeId?: string;
 }
 
 /**
@@ -61,6 +67,7 @@ export function ClientReceiptDownloadRequestFromJSONTyped(json: any, ignoreDiscr
         'downloadId': json['downloadId'],
         'ciphertext': json['ciphertext'],
         'templateHash': json['templateHash'] == null ? undefined : json['templateHash'],
+        'storeId': json['storeId'] == null ? undefined : json['storeId'],
     };
 }
 
@@ -78,5 +85,6 @@ export function ClientReceiptDownloadRequestToJSONTyped(value?: ClientReceiptDow
         'downloadId': value['downloadId'],
         'ciphertext': value['ciphertext'],
         'templateHash': value['templateHash'],
+        'storeId': value['storeId'],
     };
 }
