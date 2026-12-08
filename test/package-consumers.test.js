@@ -64,7 +64,7 @@ test("installed package works in Node and Chromium, with a small issuer bundle",
         "--noEmit", ...["index.ts", "browser-test.ts"]
           .map((file) => join(fixtureDir, file))]);
     const issuerBundle = join(temp, "issuer.js");
-    const issuerBuild = await build({ entryPoints: [join(fixtureDir, "index.ts")], outfile: issuerBundle,
+    const issuerBuild = await build({ entryPoints: [join(fixtureDir, "index.ts")], outdir: temp, entryNames: "issuer", splitting: true,
       bundle: true, platform: "browser", format: "esm", minify: true, metafile: true });
     const issuerCode = await readFile(issuerBundle);
     const gzipBytes = gzipSync(issuerCode).length;
@@ -72,10 +72,9 @@ test("installed package works in Node and Chromium, with a small issuer bundle",
     assert.ok(Object.keys(issuerBuild.metafile.inputs).every((path) => !path.startsWith("node:")));
     assert.doesNotMatch(issuerCode.toString(), /\bBuffer\b|\brequire\s*\(|node:crypto|node:fs|node:path|process\.env/);
 
-    const browserBundle = join(temp, "browser.js");
-    await build({ entryPoints: [join(fixtureDir, "browser-test.ts")], outfile: browserBundle,
-      bundle: true, platform: "browser", format: "esm", minify: true });
-    const script = await readFile(browserBundle, "utf8");
+    const browserBuild = await build({ entryPoints: { browser: join(fixtureDir, "browser-test.ts") },
+      outdir: temp, splitting: true, write: false, bundle: true, platform: "browser", format: "esm", minify: true });
+    const scripts = new Map(browserBuild.outputFiles.map(file => [file.path.slice(temp.length), file.text]));
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     const nativeRequests = [];
@@ -90,8 +89,8 @@ test("installed package works in Node and Chromium, with a small issuer bundle",
         } : { cheqiReceiptId: "native-receipt", matchId: "native-match", status: "PENDING" };
         return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(result) });
       }
-      if (new URL(route.request().url()).pathname === "/browser.js") {
-        return route.fulfill({ status: 200, contentType: "text/javascript", body: script });
+      if (scripts.has(path)) {
+        return route.fulfill({ status: 200, contentType: "text/javascript", body: scripts.get(path) });
       }
       return route.fulfill({ status: 200, contentType: "text/html",
         body: '<html><script type="module">window.runFixture = import("/browser.js")</script></html>' });

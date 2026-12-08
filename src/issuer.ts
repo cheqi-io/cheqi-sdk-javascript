@@ -22,3 +22,4 @@ export type { CheqiSDKOptions, ReceiptIssueOptions, IdentificationDetails, Recei
 export type { CryptoProvider } from "./runtime-crypto.js";
 export type { FetchLike, FetchRequestInit, FetchResponse } from "./transport.js";
 export { CryptoUnavailableError } from "./errors.js";
+export type { InvoiceValidationIssue, InvoiceValidationReport } from "./validation/receipt.js";

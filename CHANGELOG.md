@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added local receipt validation through `await receiptService.validate(payload)`, using the Java SDK’s pinned Rust engine. Issuance now requires WebAssembly and rejects incomplete or inconsistent receipts with a structured validation report before contacting Cheqi.
+
 ## 3.1.1
 
 - Let browsers and Shopify POS supply the `User-Agent` header for SDK requests. Node.js continues to send the SDK name and version.

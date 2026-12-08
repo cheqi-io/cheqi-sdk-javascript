@@ -27,6 +27,7 @@ import { sha256Hex } from "../utils.js";
 import { EncryptionService } from "./encryption.js";
 import { MatchingService } from "./matching.js";
 import { randomUuid, type CryptoProvider } from "../runtime-crypto.js";
+import { requireValidReceiptJson, serializeReceipt, validateReceiptJson, type InvoiceValidationReport } from "../validation/receipt.js";
 
 const PAYLOAD_DOCUMENT_VERSION = "receipt-payload-v1";
 
@@ -48,6 +49,11 @@ export class ReceiptService {
     if (!matchingService) throw new TypeError("matchingService cannot be null");
   }
 
+  /** Checks the definitive receipt locally and returns every issue detected by the Rust engine. */
+  async validate(receiptPayload: ReceiptPayload): Promise<InvoiceValidationReport> {
+    return validateReceiptJson(serializeReceipt(receiptPayload));
+  }
+
   /**
    * Resolves a route, then encrypts the exact supplied payload independently for
    * every matched owner device. Pass `{ storeId, accessToken }` to associate a store
@@ -59,8 +65,8 @@ export class ReceiptService {
     options?: ReceiptIssueOptions | null
   ): Promise<ReceiptResult> {
     requireNonNull(identificationDetails, "identificationDetails");
-    validatePayload(receiptPayload);
     const { storeId = null, ...requestOptions } = validateRequestOptions(options) as ReceiptIssueOptions;
+    const payloadJson = await requireValidReceiptJson(receiptPayload);
 
     try {
       let resolution: RecipientResolutionResponse;
@@ -68,7 +74,7 @@ export class ReceiptService {
         resolution = await this.matchingService.matchCustomer(identificationDetails, requestOptions);
       } catch (error) {
         if (!isRecoverable(error)) throw error;
-        return ReceiptResult.downloadPrepared(await this.prepareDownload(receiptPayload));
+        return ReceiptResult.downloadPrepared(await this.prepareDownload(payloadJson));
       }
       validateResolvedRoute(resolution);
       const route = resolveRoute(resolution);
@@ -83,7 +89,7 @@ export class ReceiptService {
         return this.deliverClientEncryptedDownload(
           resolution.matchId!,
           identificationDetails,
-          receiptPayload,
+          payloadJson,
           requestOptions
         );
       }
@@ -97,14 +103,14 @@ export class ReceiptService {
       validateDeviceRecipients(resolution);
       try {
         return ReceiptResult.accepted(await this.submitPayload(
-          resolution.matchId!, resolution.recipients!, receiptPayload, storeId, requestOptions
+          resolution.matchId!, resolution.recipients!, payloadJson, storeId, requestOptions
         ));
       } catch (error) {
         if (error instanceof CheqiApiError && error.httpStatusCode === 410) {
           return ReceiptResult.digitalExpired(resolution.matchId!);
         }
         if (!isAmbiguousSubmission(error)) throw error;
-        return ReceiptResult.digitalPending(resolution.matchId!, await this.prepareDownload(receiptPayload),
+        return ReceiptResult.digitalPending(resolution.matchId!, await this.prepareDownload(payloadJson),
           retryAfter(error));
       }
     } catch (error) {
@@ -131,7 +137,7 @@ export class ReceiptService {
     options?: ReceiptIssueOptions | null): Promise<ReceiptResult> {
     validateMatchId(matchId);
     const { storeId = null, ...requestOptions } = validateRequestOptions(options) as ReceiptIssueOptions;
-    validatePayload(receiptPayload);
+    const payloadJson = await requireValidReceiptJson(receiptPayload);
     try {
       const match = await this.apiClient.getMatch(matchId, requestOptions);
       if (!match?.state || match.matchId !== matchId) throw validationError("Invalid match status response");
@@ -150,7 +156,7 @@ export class ReceiptService {
             throw validationError("Match does not contain a digital owner-device route");
           }
           return ReceiptResult.accepted(await this.submitPayload(matchId, match.recipients,
-            receiptPayload, storeId, requestOptions));
+            payloadJson, storeId, requestOptions));
         default:
           throw validationError("Unknown match state");
       }
@@ -190,24 +196,23 @@ export class ReceiptService {
         throw validationError("Match does not contain a digital owner-device route");
       }
     }
-    return this.generateEnvelope(match.matchId!, match.recipients!, receiptPayload, storeId);
+    return this.generateEnvelope(match.matchId!, match.recipients!, await requireValidReceiptJson(receiptPayload), storeId);
   }
 
   private async generateEnvelope(matchId: string, recipients: MatchedRecipient[],
-    payload: ReceiptPayload, storeId: string | null): Promise<EncryptedReceiptEnvelope> {
+    payloadJson: string, storeId: string | null): Promise<EncryptedReceiptEnvelope> {
     validateMatchId(matchId);
-    validatePayload(payload);
     if (!recipients?.length || recipients.some((recipient) => recipient == null)) {
       throw validationError("Match must contain owner devices");
     }
     return { matchId, storeId: storeId ?? undefined,
-      deviceDeliveries: await this.encryptForDevices(serializeJson(payload), recipients) };
+      deviceDeliveries: await this.encryptForDevices(payloadJson, recipients) };
   }
 
-  private async submitPayload(matchId: string, recipients: MatchedRecipient[], payload: ReceiptPayload,
+  private async submitPayload(matchId: string, recipients: MatchedRecipient[], payloadJson: string,
     storeId: string | null, options: RequestOptions): Promise<ReceiptSubmissionResponse> {
     const response = await this.apiClient.submitEncryptedReceipt(
-      await this.generateEnvelope(matchId, recipients, payload, storeId), options);
+      await this.generateEnvelope(matchId, recipients, payloadJson, storeId), options);
     if (!response?.cheqiReceiptId?.trim() || response.matchId !== matchId) {
       throw new CheqiApiError("Invalid receipt submission response", { errorCode: ErrorCodes.INVALID_RESPONSE });
     }
@@ -221,16 +226,16 @@ export class ReceiptService {
     options?: RequestOptions | null
   ): Promise<ReceiptResult> {
     requireNonNull(identificationDetails, "identificationDetails");
-    validatePayload(receiptPayload);
     if (!identificationDetails.paymentType) {
       throw validationError("identificationDetails.paymentType is required");
     }
     const requestOptions = validateRequestOptions(options);
+    const payloadJson = await requireValidReceiptJson(receiptPayload);
     try {
       return await this.deliverClientEncryptedDownload(
         null,
         identificationDetails,
-        receiptPayload,
+        payloadJson,
         requestOptions
       );
     } catch (error) {
@@ -316,10 +321,10 @@ export class ReceiptService {
   private async deliverClientEncryptedDownload(
     matchId: string | null,
     identificationDetails: IdentificationDetails,
-    receiptPayload: ReceiptPayload,
+    payloadDocument: string,
     options: RequestOptions
   ): Promise<ReceiptResult> {
-    const prepared = await this.prepareDownload(receiptPayload, identificationDetails);
+    const prepared = await this.prepareDownload(payloadDocument, identificationDetails);
     try {
       const response = await this.apiClient.uploadEncryptedDownloadReceipt({ ...prepared.uploadRequest }, options);
       return ReceiptResult.downloadAccepted(matchId, response, prepared.downloadUrl);
@@ -329,10 +334,9 @@ export class ReceiptService {
     }
   }
 
-  private async prepareDownload(receiptPayload: ReceiptPayload,
+  private async prepareDownload(payloadDocument: string,
     identificationDetails?: IdentificationDetails): Promise<PreparedReceiptDownload> {
     const link = generateDownloadLink(requireDownloadBaseUrl(this.receiptDownloadBaseUrl), this.crypto);
-    const payloadDocument = serializeJson(receiptPayload);
     const envelope: ReceiptEnvelope = {
       cheqiReceiptId: link.downloadId,
       envelopeVersion: 2,
@@ -425,16 +429,6 @@ function wrapApiError(prefix: string, error: CheqiApiError): CheqiSDKError {
 
 function validateMatchId(matchId: string): void {
   if (!matchId?.trim()) throw validationError("matchId is required");
-}
-
-function validatePayload(payload: ReceiptPayload): void {
-  requireNonNull(payload, "receiptPayload");
-  if (!payload.documentNumber?.trim() || !payload.currency?.trim() || payload.issueDate == null ||
-      !payload.products?.length || payload.products.some((product) => product == null) ||
-      payload.receiptSubtotal == null || payload.totalBeforeTax == null || payload.totalTaxAmount == null ||
-      payload.totalAmount == null || payload.taxesApplied == null) {
-    throw validationError("receiptPayload must contain the required receipt fields and products");
-  }
 }
 
 function isRecoverable(error: unknown): error is CheqiApiError {

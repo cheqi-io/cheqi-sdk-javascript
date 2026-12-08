@@ -95,6 +95,7 @@ function rsaKeyPair() {
 }
 
 function receiptPayload() {
+  const tax = { type: "VAT", rate: 22.2, category: "STANDARD", taxableAmount: 10.1, amount: 2.24 };
   return createReceiptPayload({
     documentNumber: "R-100",
     issueDate: new Date("2026-07-29T10:00:00Z"),
@@ -103,6 +104,8 @@ function receiptPayload() {
     totalBeforeTax: "10.10",
     totalTaxAmount: "2.24",
     totalAmount: "12.34",
+    paymentDetails: { paidAmount: 12.34, amountDue: 0, roundingAmount: 0 },
+    taxes: [tax],
     taxesApplied: true,
     products: [{
       name: "Coffee",
@@ -111,7 +114,8 @@ function receiptPayload() {
       unitCode: UnitCode.C62,
       unitPrice: "10.10",
       subtotal: "10.10",
-      total: "12.34"
+      total: "12.34",
+      taxes: [tax]
     }]
   });
 }
@@ -231,7 +235,7 @@ test("payload factories preserve caller-supplied decimal values", () => {
   assert.equal(payload.receiptSubtotal, 10.1);
   assert.equal(payload.totalAmount, 12.34);
   assert.equal(payload.products[0].unitCode, "C62");
-  assert.deepEqual(payload.products[0].taxes, []);
+  assert.equal(payload.products[0].taxes[0].amount, 2.24);
   assert.throws(() => createReceiptPayload({ documentNumber: "missing-fields" }), /issueDate is required/);
   const tax = createTax({
     rate: 21,
@@ -1061,6 +1065,25 @@ for (const failure of [
     assert.equal(calls.matches, 1);
   });
 }
+
+test("caller edits during matching cannot change digital or fallback plaintext", async () => {
+  const payload = receiptPayload();
+  const original = JSON.parse(JSON.stringify(payload));
+  const { service, calls } = recoveryService({
+    async matchCustomer() {
+      payload.totalAmount = 999;
+      return { routeFound: true, deliveryRouteType: "DIGITAL", matchId: "match",
+        recipients: [{ id: "one" }, { id: "two" }] };
+    },
+    async submitEncryptedReceipt() { throw new SubmissionInProgressError(); }
+  });
+  const result = await service.issueReceipt({ paymentType: PaymentType.CASH }, payload);
+  const { contentKey } = parseDownloadUrl(result.downloadUrl);
+  const envelope = await new DownloadService().decryptDownloadEnvelope(result.preparedDownload.uploadRequest.ciphertext, contentKey);
+  const downloaded = envelope.documents.RECEIPT_PAYLOAD.content;
+  assert.deepEqual(JSON.parse(downloaded), original);
+  assert.deepEqual(calls.plaintext, [downloaded, downloaded]);
+});
 
 test("unreachable matching prepares a payload-only download without submission or upload", async () => {
   const { service, calls } = recoveryService({ async matchCustomer() {

@@ -58,6 +58,7 @@
   },
   "files": [
     "dist",
+    "validator/manifest.json",
     "README.md",
     "CHANGELOG.md",
     "docs",
@@ -65,9 +66,9 @@
   ],
   "scripts": {
     "prebuild": "node ./scripts/clean-dist.mjs && node ./scripts/generate-version.mjs",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/bundle-validator.mjs",
     "test": "npm run build && node --test test/*.test.js",
-    "test:node": "npm run build && node --test test/sdk.test.js test/interoperability.test.js test/runtime-crypto.test.js test/http-portability.test.js",
+    "test:node": "npm run build && node --test test/sdk.test.js test/receipt-validation.test.js test/interoperability.test.js test/runtime-crypto.test.js test/http-portability.test.js",
     "test:browser": "npm run build && node --test test/package-consumers.test.js",
     "check:package": "npm run build && node ./scripts/check-package.mjs",
     "typecheck": "tsc -p tsconfig.json",

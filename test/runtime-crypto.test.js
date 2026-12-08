@@ -13,10 +13,12 @@ const delivery = (encrypted) => ({ encryptedCreditNoteInitiationRequest: encrypt
   encryptedSymmetricKey: encrypted.encryptedAesKey });
 const envelope = { cheqiReceiptId: "test", envelopeVersion: 2, receiptGeneratorVersion: "test",
   receiptUuid: "bd646ff8-8d36-4cc7-9c19-f70d201259bf", documents: {} };
+const tax = { type: "VAT", rate: 21, category: "STANDARD", taxableAmount: 10, amount: 2.1 };
 const payload = () => createReceiptPayload({ documentNumber: "PRIVATE-RECEIPT", issueDate: new Date("2026-10-24T10:00:00Z"),
   currency: "EUR", receiptSubtotal: "10.00", totalBeforeTax: "10.00", totalTaxAmount: "2.10",
+  taxes: [tax], paymentDetails: { paidAmount: 12.1, amountDue: 0, roundingAmount: 0 },
   totalAmount: "12.10", taxesApplied: true, products: [{ name: "PRIVATE-ITEM", identifier: "SKU-1", quantity: 1,
-    unitCode: "C62", unitPrice: "10.00", subtotal: "10.00", total: "12.10" }] });
+    taxes: [tax], unitCode: "C62", unitPrice: "10.00", subtotal: "10.00", total: "12.10" }] });
 
 function replaceGlobalCrypto(t, value) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");

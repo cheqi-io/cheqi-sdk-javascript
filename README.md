@@ -78,8 +78,8 @@ const result = await issuer.issueReceipt(identificationDetails, receiptPayload);
 
 `ReceiptService.issueReceipt(...)` now performs the definitive zero-knowledge receipt flow:
 
-1. Resolve the delivery route from `IdentificationDetails`.
-2. Serialize the issuer-supplied `ReceiptPayload` without calculating or changing values.
+1. Serialize the issuer-supplied `ReceiptPayload` once and validate it locally.
+2. Resolve the delivery route from `IdentificationDetails`.
 3. Encrypt the same payload independently for every matched owner device.
 4. Submit an `EncryptedReceiptEnvelope` containing ciphertext only.
 5. Return a `ReceiptResult` describing acceptance or a required fallback action.
@@ -120,6 +120,9 @@ const receiptPayload = createReceiptPayload({
   paymentDetails: {
     paymentMeansCode: "48",
     description: "Card payment",
+    paidAmount: 12.10,
+    amountDue: 0,
+    roundingAmount: 0,
     cardProvider: "VISA",
     cardLastFour: "4242",
     merchantId: "MID-123",
@@ -135,13 +138,14 @@ const receiptPayload = createReceiptPayload({
     unitPrice: "10.00",
     subtotal: "10.00",
     total: "12.10",
-    taxes: [{ rate: 21, type: "VAT", taxableAmount: "10.00", amount: "2.10" }]
+    taxes: [{ rate: 21, type: "VAT", category: "STANDARD", taxableAmount: "10.00", amount: "2.10" }]
   }],
   taxes: [{
     rate: 21,
     type: "VAT",
     taxableAmount: "10.00",
     amount: "2.10",
+    category: "STANDARD",
     label: "VAT 21%"
   }]
 });
@@ -169,6 +173,21 @@ await sdk.receiptService.issueReceipt(identificationDetails, receiptPayload, {
 The same options work with `resumeReceipt` and `issueCreditNote`.
 
 `ReceiptPayload` is definitive. Supply `taxesApplied`, totals, line values, payment presentation, and jurisdictional data yourself. The SDK does not infer, calculate, or reconcile them.
+
+## Local receipt validation
+
+Use `validate` to check a receipt before issuance. It runs the same bundled Rust WebAssembly engine as the Java SDK. The full SDK and `createCheqiIssuer()` both expose this method. Validation runs locally without API credentials.
+
+```ts
+const report = await sdk.receiptService.validate(receiptPayload);
+for (const { ruleId, path, message } of report.issues) {
+  console.log(ruleId, path, message);
+}
+```
+
+A valid payload returns `valid: true` and an empty `issues` array. The report covers issuer-supplied data, so `completeDocument` is always false. A null or unserializable payload throws a `CheqiSDKError` with code `VALIDATION_ERROR`. An unavailable engine throws `CONFIGURATION_ERROR`.
+
+Issuance, recovery, download issuance and local receipt envelope generation automatically run the same check. An invalid receipt throws `VALIDATION_ERROR` with the full report on `error.validationReport` before matching, encryption or submission. Each operation encrypts the JSON it validated, including any prepared download.
 
 ## Pending submissions and recovery
 
