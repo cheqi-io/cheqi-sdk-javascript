@@ -44,6 +44,8 @@ Omit `crypto` and `fetch` to use their global implementations. A `CryptoProvider
 
 Missing crypto methods and unavailable AES-256-GCM, RSA-OAEP/SHA-256, or SHA-256 algorithms throw `CryptoUnavailableError` with `errorCode: "CONFIGURATION_ERROR"`. Its `capability` names the failing operation and its message explains how to supply an implementation. Invalid keys and modified ciphertext remain encryption/decryption errors. The SDK never substitutes insecure randomness, uploads plaintext on crypto failure, or falls back to a Node implementation. Provider validation is lazy, so non-crypto backend APIs remain usable independently.
 
+Receipt validation and issuance require WebAssembly compilation and instantiation. The npm package includes the Rust engine in a lazy-loaded ES module. Browser bundlers with code splitting can emit it as a separate chunk. Browser content security policies must allow WebAssembly compilation. React Native applications using these operations need a compatible WebAssembly runtime in addition to the APIs below.
+
 ## React Native and Hermes
 
 Hermes alone does not provide the Web Crypto implementation required by the SDK. React Native applications must supply a native-backed provider with AES-GCM, RSA-OAEP/SHA-256, SHA-256, and secure `getRandomValues`, and provide any missing encoding, URL, Fetch, or AbortController APIs at application startup.
@@ -77,4 +79,4 @@ CI checks provider injection with global crypto removed and strict declarations 
 | `@cheqi/sdk/models` | Models and value factories |
 | `@cheqi/sdk/download` | Encrypted download links |
 
-The installed-package consumer fixture checks Node and Chromium, including Node-to-Chromium and Chromium-to-Node decryption using the legacy protocol. The issuer fixture is approximately 15 KB gzip with esbuild minification, below the enforced 25 KB target. It contains no Node built-ins, `Buffer` shim, `require`, or crypto shim. Test fixtures are excluded from the published SDK.
+The installed-package consumer fixture checks Node and Chromium, including Node-to-Chromium and Chromium-to-Node decryption using the legacy protocol. The issuer entry chunk has a 25 KB gzip budget with esbuild minification and code splitting. The validator chunk loads on first use. It contains no Node built-ins, `Buffer` shim, `require`, or crypto shim. Test fixtures are excluded from the published SDK.

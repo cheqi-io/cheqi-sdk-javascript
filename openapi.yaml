@@ -20,7 +20,8 @@ tags:
   description: "Endpoints for managing OAuth2 client applications, including registration,\
     \ secret management, and public key configuration"
 - name: OAuth2 Authorization
-  description: Authorize a company integration and request company-bound access tokens
+  description: Authorize a company integration and request application issuance or
+    company-bound access tokens
 - name: Credit Note Management
   description: "Endpoints for creating, managing, and retrieving credit notes (refund\
     \ receipts)"
@@ -106,8 +107,9 @@ paths:
       tags:
       - OAuth2 Authorization
       summary: Exchange authorization code
-      description: Consume a one-time authorization code and return the approved Grant
-        metadata.
+      description: Consume a one-time authorization code using PKCE. Returns approved
+        company Grant metadata or delegated tokens for a sandbox test customer’s personal
+        receipt grant.
       operationId: exchangeAuthorizationCode
       requestBody:
         content:
@@ -152,14 +154,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "200":
-          description: Grant details retrieved successfully
+        "404":
+          description: Grant not found
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/OAuthGrantDetailsResponse"
-        "404":
-          description: Grant not found
+        "200":
+          description: Grant details retrieved successfully
           content:
             '*/*':
               schema:
@@ -175,7 +177,12 @@ paths:
       tags:
       - OAuth2 Authorization
       summary: OAuth token exchange
-      description: Request a short-lived Company token for an approved Grant.
+      description: "Request a short-lived access token. Only confidential applications\
+        \ enabled for POS authentication by a Cheqi platform administrator may omit\
+        \ grant_id to reuse one token across consenting companies. Request receipt:issue\
+        \ for purchases, company:read for the connected profile, store:read for locations\
+        \ and store:manage for store creation. Select only the scopes needed. Send\
+        \ Cheqi-Company-Id on each request. Supply grant_id for a company-bound token."
       operationId: getToken
       requestBody:
         content:
@@ -184,14 +191,15 @@ paths:
               $ref: "#/components/schemas/ClientCredentialsTokenRequest"
         required: true
       responses:
-        "401":
-          description: Invalid client credentials
+        "403":
+          description: POS authentication is disabled or the requested scopes are
+            unauthorized
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/OAuthTokenExchangeResponse"
-        "400":
-          description: Invalid authorization code or request parameters
+        "401":
+          description: Invalid client credentials
           content:
             '*/*':
               schema:
@@ -211,6 +219,12 @@ paths:
                     token_type: bearer
                     expires_in: 900
                     scope: receipt:issue
+        "400":
+          description: Invalid authorization code or request parameters
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
       security: []
   /company/{companyId}/stores/{storeId}:
     get:
@@ -235,6 +249,15 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `store:read`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       responses:
         "403":
           description: Not authorized to view this store
@@ -254,6 +277,11 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
+      security:
+      - cheqi_oauth: []
+      - cheqi_api_key: []
+      - cheqi_pos_client: []
+      x-cheqi-pos-scope: store:read
     put:
       tags:
       - Store Management
@@ -295,25 +323,108 @@ paths:
             '*/*':
               schema:
                 type: object
-        "200":
-          description: Store updated successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/StoreDTO"
         "400":
           description: Invalid request data
           content:
             '*/*':
               schema:
                 type: object
+        "200":
+          description: Store updated successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+  /company/receipt-settings/qr-fallback:
+    put:
+      tags:
+      - company-qr-fallback-controller
+      summary: Set the connected company’s QR receipt fallback
+      description: |-
+        Requires an all-stores company grant. The supplied company ID must match the token.
+
+        **Accessible for:** Client Application
+      operationId: update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QrFallbackUpdate"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/QrFallbackUpdate"
+      security:
+      - cheqi_oauth:
+        - receipt:qr-fallback:manage
+      x-accessible-for: Client Application
+  /company/receipt-destinations/{id}:
+    put:
+      tags:
+      - Company Management
+      summary: Refresh a registered receipt destination
+      description: |-
+        Requires a receipt:read company API key, the saved destination ID and the original public key. To bind a replacement API key, also provide the existing destination webhook secret in X-Destination-Secret. An unavailable destination returns 404. This operation never creates a destination.
+
+        **Accessible for:** Company
+      operationId: refreshReceiptDestination
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Destination-Secret
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+      x-accessible-for: Company
+    delete:
+      tags:
+      - Company Management
+      summary: Deactivate a company receipt destination
+      description: |-
+        Requires the bound company API key with receipt:read. Deactivates the destination and its active webhook subscriptions.
+
+        **Accessible for:** Company
+      operationId: deactivate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      x-accessible-for: Company
   /webhook/subscription:
     post:
       tags:
       - Webhook Management
       summary: Create webhook subscription
       description: |-
-        Creates subscriptions for requested events. COMPANY_INVITATION_ACCEPTED requires a company context and company:members:invite for delegated clients. Receipt events require receipt:read or receipt:read:user-shared. With destinationId, a company API key subscribes one of its receipt destinations; repeating the call returns the existing subscriptions in existingWebhooks.
+        Creates subscriptions for requested events. COMPANY_INVITATION_ACCEPTED requires a company context and company:members:invite for delegated clients. Receipt events require receipt:read or receipt:read:user-shared. With destinationId, use the company API key bound to that destination; repeating the call returns the existing subscriptions in existingWebhooks.
 
         **Accessible for:** Company, Client Application
       operationId: handleWebhook
@@ -330,16 +441,16 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/WebhookResponse"
-        "409":
-          description: Duplicate webhook subscription already exists
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/WebhookResponse"
         "200":
           description: Webhook subscription created successfully
           content:
             application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookResponse"
+        "409":
+          description: Duplicate webhook subscription already exists
+          content:
+            '*/*':
               schema:
                 $ref: "#/components/schemas/WebhookResponse"
         "403":
@@ -360,8 +471,8 @@ paths:
       - Store Management
       summary: List store locations
       description: "Lists lightweight store/location records. When companyId is omitted,\
-        \ the company is derived from the authenticated principal. This does not list\
-        \ child companies. OAuth client applications require the store:read scope."
+        \ the company is derived from the authenticated principal. Delegated applications\
+        \ require store:read and see only the locations within the company permission."
       operationId: getStores
       parameters:
       - name: companyId
@@ -377,6 +488,15 @@ paths:
         required: false
         schema:
           type: boolean
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `store:read`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       responses:
         "404":
           description: Company not found
@@ -402,6 +522,11 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StoreDTO"
+      security:
+      - cheqi_oauth: []
+      - cheqi_api_key: []
+      - cheqi_pos_client: []
+      x-cheqi-pos-scope: store:read
     post:
       tags:
       - Store Management
@@ -409,14 +534,24 @@ paths:
       description: "Creates a lightweight store/location record. When companyId is\
         \ omitted, the company is derived from the authenticated principal. Use child\
         \ companies instead when the branch or franchisee needs its own Cheqi company\
-        \ identity, tax details, permissions, or reporting boundary. OAuth client\
-        \ applications require the store:manage scope."
+        \ identity, tax details, permissions, or reporting boundary. Delegated store\
+        \ creation requires store:manage and all-stores access. For a shared POS token,\
+        \ send Cheqi-Company-Id matching the company in the path."
       operationId: createStore
       parameters:
       - name: companyId
         in: path
         description: Company ID; omit to use the authenticated company
         required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `store:manage`.\
+          \ For a company-bound credential, omit or supply its own company ID."
         schema:
           type: string
           format: uuid
@@ -427,12 +562,6 @@ paths:
               $ref: "#/components/schemas/CreateStoreRequest"
         required: true
       responses:
-        "201":
-          description: Store created successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/StoreDTO"
         "403":
           description: Not authorized to create stores for this company
           content:
@@ -451,6 +580,17 @@ paths:
             '*/*':
               schema:
                 type: object
+        "201":
+          description: Store created successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+      security:
+      - cheqi_oauth: []
+      - cheqi_api_key: []
+      - cheqi_pos_client: []
+      x-cheqi-pos-scope: store:manage
   /recipient/resolve:
     post:
       tags:
@@ -461,6 +601,16 @@ paths:
 
         **Accessible for:** Company, Client Application
       operationId: matchCustomer
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -474,14 +624,14 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
-        "200":
-          description: Recipient successfully resolved and matched
+        "403":
+          description: Insufficient permissions - requires receipt:issue scope
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
-        "403":
-          description: Insufficient permissions - requires receipt:issue scope
+        "200":
+          description: Recipient successfully resolved and matched
           content:
             '*/*':
               schema:
@@ -501,7 +651,9 @@ paths:
       security:
       - cheqi_oauth:
         - receipt:issue
+      - cheqi_pos_client: []
       x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
   /receipts/queue/acknowledge/received:
     post:
       tags:
@@ -564,6 +716,16 @@ paths:
 
         **Accessible for:** Company, Client Application
       operationId: submitEncryptedReceipt
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -571,12 +733,6 @@ paths:
               $ref: "#/components/schemas/EncryptedReceiptEnvelope"
         required: true
       responses:
-        "410":
-          description: Unsubmitted match expired
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/MatchStatusResponse"
         "403":
           description: Insufficient permissions
           content:
@@ -597,6 +753,12 @@ paths:
                 oneOf:
                 - $ref: "#/components/schemas/ReceiptSubmissionResponse"
                 - $ref: "#/components/schemas/MatchStatusResponse"
+        "410":
+          description: Unsubmitted match expired
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MatchStatusResponse"
         "404":
           description: Match absent or belongs to another requester
           content:
@@ -612,7 +774,9 @@ paths:
       security:
       - cheqi_oauth:
         - receipt:issue
+      - cheqi_pos_client: []
       x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
   /receipt/email:
     post:
       tags:
@@ -650,6 +814,16 @@ paths:
 
         **Accessible for:** Company, Client Application
       operationId: uploadClientEncryptedReceipt
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -669,6 +843,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ClientReceiptDownloadResponse"
+        "403":
+          description: Insufficient permissions - requires receipt:issue scope
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
         "200":
           description: Idempotent replay of an identical earlier upload
           content:
@@ -681,16 +861,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ClientReceiptDownloadResponse"
-        "403":
-          description: Insufficient permissions - requires receipt:issue scope
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
       security:
       - cheqi_oauth:
         - receipt:issue
+      - cheqi_pos_client: []
       x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
   /credit-note/encrypted:
     post:
       tags:
@@ -755,12 +931,6 @@ paths:
               $ref: "#/components/schemas/CreateChildCompanyRequest"
         required: true
       responses:
-        "400":
-          description: Invalid company details or company identifier format
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
         "403":
           description: User is not authorized to create child companies for this parent
           content:
@@ -779,6 +949,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CompanyResponse"
+        "400":
+          description: Invalid company details or company identifier format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
       x-accessible-for: User
   /company/{id}/invite/employees:
     post:
@@ -836,7 +1012,7 @@ paths:
       - Company Management
       summary: List active company receipt destinations
       description: |-
-        Requires company receipt:read access. Returns the active destinations for the authenticated company without webhook signing secrets.
+        Requires a company API key with receipt:read. Lists only active destinations bound to the calling key.
 
         **Accessible for:** Company
       operationId: list
@@ -855,7 +1031,7 @@ paths:
       - Company Management
       summary: Register a company receipt destination
       description: |-
-        Requires a company API key with receipt:read. Register an RSA public key for encrypted receipt delivery; the response includes the destination ID and webhook signing secret. Create webhook subscriptions separately with POST /webhook/subscription using destinationId. To receive employee submissions, set acceptsEmployeeSubmissions=true and use an API key with receipt:read:user-shared. Registering the same public key again rebinds the calling API key, updates this setting, and returns the existing destination and secret.
+        Requires a company API key with receipt:read. Register an RSA public key for encrypted receipt delivery; the response includes the destination ID and webhook signing secret. Create webhook subscriptions separately with POST /webhook/subscription using destinationId. To receive employee submissions, set acceptsEmployeeSubmissions=true and use an API key with receipt:read:user-shared. Repeat registration with the bound API key to update the existing destination. Use PUT on the saved destination ID when replacing the API key.
 
         **Accessible for:** Company
       operationId: register
@@ -879,7 +1055,7 @@ paths:
       - Company Management
       summary: Acknowledge queued receipts for a destination
       description: |-
-        Requires company receipt:read access. Removes the specified receipt IDs from this destination's recovery queue after the consumer has processed them.
+        Requires the bound company API key with receipt:read. Removes the specified receipt IDs from this destination's recovery queue after the consumer has processed them.
 
         **Accessible for:** Company
       operationId: acknowledge
@@ -1010,7 +1186,7 @@ paths:
       - Webhook Management
       summary: Update a webhook subscription's notification URL
       description: |-
-        Changes where the owner's subscription is delivered. Requires the same scope as subscribing to its event.
+        Changes where the owner's subscription is delivered. Destination subscriptions require the bound company API key. Requires the same scope as subscribing to its event.
 
         **Accessible for:** Company, Client Application
       operationId: updateSubscriptionUrl
@@ -1116,14 +1292,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "404":
-          description: Store or company not found
+        "200":
+          description: Store deactivated successfully
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
-        "200":
-          description: Store deactivated successfully
+        "404":
+          description: Store or company not found
           content:
             '*/*':
               schema:
@@ -1158,14 +1334,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "404":
-          description: Store or company not found
+        "200":
+          description: Store activated successfully
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
-        "200":
-          description: Store activated successfully
+        "404":
+          description: Store or company not found
           content:
             '*/*':
               schema:
@@ -1192,6 +1368,15 @@ paths:
         required: true
         schema:
           type: string
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: Match status
@@ -1208,7 +1393,9 @@ paths:
       security:
       - cheqi_oauth:
         - receipt:issue
+      - cheqi_pos_client: []
       x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
   /receipts/queue:
     get:
       tags:
@@ -1220,6 +1407,12 @@ paths:
         **Accessible for:** Client Application, Company
       operationId: getQueuedReceipts
       responses:
+        "200":
+          description: Queued receipts returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
         "403":
           description: Insufficient receipt read permission
           content:
@@ -1229,12 +1422,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
-        "200":
-          description: Queued receipts returned successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
       security:
       - cheqi_oauth:
         - receipt:read
@@ -1260,6 +1447,45 @@ paths:
                 items:
                   $ref: "#/components/schemas/ReceiptFormat"
       security: []
+  /oauth2/company:
+    get:
+      tags:
+      - OAuth2 Authorization
+      summary: Get the connected company profile
+      description: |-
+        Returns the selected company's trading and legal names, address, identifiers and website. Requires company:read.
+
+        **Accessible for:** Client Application
+      operationId: getCompanyProfile
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `company:read`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "401":
+          description: Missing or invalid credentials
+        "200":
+          description: Connected company profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthGrantCompanyResponse"
+        "400":
+          description: Shared token requires one valid Cheqi-Company-Id header
+        "403":
+          description: Company profile access denied
+      security:
+      - cheqi_oauth:
+        - company:read
+      - cheqi_pos_client: []
+      x-accessible-for: Client Application
+      x-cheqi-pos-scope: company:read
   /credit-note:
     get:
       tags:
@@ -1340,7 +1566,7 @@ paths:
       - Company Management
       summary: List queued encrypted receipts for a destination
       description: |-
-        Requires company receipt:read access. Returns encrypted receipt envelopes retained for this company-owned destination so a consumer can recover missed webhook deliveries.
+        Requires the bound company API key with receipt:read. Returns encrypted receipt envelopes retained for this company-owned destination so a consumer can recover missed webhook deliveries.
 
         **Accessible for:** Company
       operationId: queue
@@ -1394,27 +1620,6 @@ paths:
       - cheqi_oauth:
         - receipt:read
       x-accessible-for: Client Application
-  /company/receipt-destinations/{id}:
-    delete:
-      tags:
-      - Company Management
-      summary: Deactivate a company receipt destination
-      description: |-
-        Requires company receipt:read access. Deactivates the destination and its active webhook subscriptions.
-
-        **Accessible for:** Company
-      operationId: deactivate
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK
-      x-accessible-for: Company
 components:
   schemas:
     AddressDTO:
@@ -1510,6 +1715,60 @@ components:
           type: string
           format: date-time
       description: Optional issuing location included by the receipt-template engine.
+    QrFallbackUpdate:
+      required:
+      - companyId
+      - enabled
+      type: object
+      properties:
+        companyId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+    ReceiptFormat:
+      type: string
+      description: "Receipt output selection. Choose at most one invoice format: UBL_INVOICE\
+        \ (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas) or UBL_INVOICE_2_1_EN16931_CORE_2017_V1\
+        \ (EN 16931:2017 core invoice, UBL 2.1 binding)."
+      enum:
+      - CHEQI
+      - UBL_PURCHASE_RECEIPT
+      - UBL_INVOICE
+      - UBL_CREDIT_NOTE
+      - UBL_INVOICE_2_1_EN16931_CORE_2017_V1
+    RegisterRequest:
+      required:
+      - keyAlgorithm
+      - name
+      - publicKey
+      type: object
+      properties:
+        name:
+          type: string
+        publicKey:
+          type: string
+        keyAlgorithm:
+          type: string
+        acceptsEmployeeSubmissions:
+          type: boolean
+        formatPreferences:
+          maxItems: 2147483647
+          minItems: 1
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptFormat"
+    RegisterResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        webhookSecret:
+          type: string
     WebhookRequestBody:
       type: object
       properties:
@@ -1723,17 +1982,6 @@ components:
           description: "Receipt formats this recipient accepts (e.g., CHEQI, UBL_PURCHASE_RECEIPT)."
           items:
             $ref: "#/components/schemas/ReceiptFormat"
-    ReceiptFormat:
-      type: string
-      description: "Receipt output selection. Choose at most one invoice format: UBL_INVOICE\
-        \ (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas) or UBL_INVOICE_2_1_EN16931_CORE_2017_V1\
-        \ (EN 16931:2017 core invoice, UBL 2.1 binding)."
-      enum:
-      - CHEQI
-      - UBL_PURCHASE_RECEIPT
-      - UBL_INVOICE
-      - UBL_CREDIT_NOTE
-      - UBL_INVOICE_2_1_EN16931_CORE_2017_V1
     RecipientResolutionResponse:
       type: object
       properties:
@@ -1837,6 +2085,27 @@ components:
             public key.
       description: One encrypted definitive receipt payload addressed to an owner
         device.
+    ReceiptSubmissionResponse:
+      type: object
+      properties:
+        cheqiReceiptId:
+          type: string
+          description: Stable Cheqi receipt identifier assigned to the processing
+            job.
+        matchId:
+          type: string
+        status:
+          type: string
+          description: Processing status of an encrypted receipt payload submission.
+          enum:
+          - PENDING
+          - CLAIMED
+          - COMPLETED
+          - FAILED_PERMANENT
+        createdAt:
+          type: string
+          format: date-time
+      description: Acknowledgement of an accepted encrypted receipt payload submission.
     MatchState:
       type: string
       description: State of a receipt match and its submission
@@ -1870,27 +2139,6 @@ components:
         retryAfterSeconds:
           type: integer
           format: int32
-    ReceiptSubmissionResponse:
-      type: object
-      properties:
-        cheqiReceiptId:
-          type: string
-          description: Stable Cheqi receipt identifier assigned to the processing
-            job.
-        matchId:
-          type: string
-        status:
-          type: string
-          description: Processing status of an encrypted receipt payload submission.
-          enum:
-          - PENDING
-          - CLAIMED
-          - COMPLETED
-          - FAILED_PERMANENT
-        createdAt:
-          type: string
-          format: date-time
-      description: Acknowledgement of an accepted encrypted receipt payload submission.
     Barcode:
       type: object
       properties:
@@ -2745,6 +2993,11 @@ components:
           type: string
           description: Optional locally computed template hash for audit and reconciliation.
           nullable: true
+        storeId:
+          type: string
+          description: Issuing store owned by the selected company. Required for a
+            selected-store permission.
+          format: uuid
       description: Client-encrypted receipt payload
     ClientReceiptDownloadResponse:
       type: object
@@ -2788,7 +3041,10 @@ components:
           example: your_client_secret
         grant_id:
           type: string
-          description: Explicit Company Grant to use
+          description: "Company permission for a company-bound token. Applications\
+            \ enabled for POS authentication by Cheqi may omit this field for a shared\
+            \ token with any subset of receipt:issue, company:read, store:read and\
+            \ store:manage."
           format: uuid
           example: 9f5968f2-93b7-4b4e-a1c3-7220a92f7d98
       description: Client credentials token request
@@ -2810,6 +3066,28 @@ components:
           format: int64
         scope:
           type: string
+        store_creation:
+          type: string
+          enum:
+          - ALLOWED
+          - APPROVAL_REQUIRED
+          - UNAVAILABLE
+        qr_fallback:
+          $ref: "#/components/schemas/QrFallback"
+    QrFallback:
+      type: object
+      properties:
+        companyId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        management:
+          type: string
+          enum:
+          - ALLOWED
+          - APPROVAL_REQUIRED
+          - UNAVAILABLE
     AuthorizationCodeExchangeRequest:
       type: object
       properties:
@@ -2837,6 +3115,17 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CompanyGrantMetadataResponse"
+        access_token:
+          type: string
+          description: Delegated access token for a sandbox test customer's personal
+            receipt grant.
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+          format: int64
+        refresh_token:
+          type: string
     CompanyGrantMetadataResponse:
       type: object
       properties:
@@ -3084,38 +3373,6 @@ components:
           type: array
           items:
             type: string
-    RegisterRequest:
-      required:
-      - keyAlgorithm
-      - name
-      - publicKey
-      type: object
-      properties:
-        name:
-          type: string
-        publicKey:
-          type: string
-        keyAlgorithm:
-          type: string
-        acceptsEmployeeSubmissions:
-          type: boolean
-        formatPreferences:
-          maxItems: 2147483647
-          minItems: 1
-          type: array
-          items:
-            $ref: "#/components/schemas/ReceiptFormat"
-    RegisterResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        companyId:
-          type: string
-          format: uuid
-        webhookSecret:
-          type: string
     KeyAlgorithm:
       type: string
       description: Key algorithm for encryption
@@ -3322,13 +3579,13 @@ components:
           $ref: "#/components/schemas/PageableObject"
         sort:
           $ref: "#/components/schemas/SortObject"
+        numberOfElements:
+          type: integer
+          format: int32
         first:
           type: boolean
         last:
           type: boolean
-        numberOfElements:
-          type: integer
-          format: int32
         empty:
           type: boolean
     PageableObject:
@@ -4005,9 +4262,10 @@ components:
     cheqi_oauth:
       type: oauth2
       description: "OAuth 2.0 for company integrations. Authorization creates explicit\
-        \ company grants. The client_credentials token request must select one grant_id\
-        \ and a scope subset, and returns a short-lived token bound to the Company\
-        \ authorized by that Grant."
+        \ company grants. POS-enabled applications using client_credentials with receipt:issue,\
+        \ company:read, store:read or store:manage can omit grant_id and select an\
+        \ authorized issuer per request using Cheqi-Company-Id. Providing grant_id\
+        \ returns a company-bound token."
       flows:
         clientCredentials:
           tokenUrl: https://sandbox.api.cheqi.io/oauth2/token
@@ -4017,6 +4275,8 @@ components:
             receipt:read:user-shared: Allow users to share individual receipts with
               connected applications and company integrations
             receipt:issue: Issue digital receipts on behalf of an authorized company
+            receipt:qr-fallback:manage: Turn QR receipt fallback on or off for the
+              entire authorized company
             store:read: View store and location information for an authorized company
             store:manage: Create and manage stores and locations for an authorized
               company
@@ -4032,12 +4292,24 @@ components:
             receipt:read:user-shared: Allow users to share individual receipts with
               connected applications and company integrations
             receipt:issue: Issue digital receipts on behalf of an authorized company
+            receipt:qr-fallback:manage: Turn QR receipt fallback on or off for the
+              entire authorized company
             store:read: View store and location information for an authorized company
             store:manage: Create and manage stores and locations for an authorized
               company
             company:read: View profile and authorization metadata for an authorized
               company
             company:members:invite: Invite ordinary members to an authorized company
+    cheqi_pos_client:
+      type: http
+      description: "A Cheqi platform administrator must first enable POS authentication\
+        \ for the approved confidential application. Connect each retailer through\
+        \ OAuth consent and save the returned issuer_company_id. On each eligible\
+        \ HTTPS request, use HTTP Basic with the client ID as username and client\
+        \ secret as password. Send the legal issuer in Cheqi-Company-Id. Cheqi checks\
+        \ POS enablement, the active retailer grant and the operation’s scope on every\
+        \ request. Store creation requires all-stores consent."
+      scheme: basic
     cheqi_api_key:
       type: http
       description: "Company API key. Send it as `Authorization: Bearer sk_...`."

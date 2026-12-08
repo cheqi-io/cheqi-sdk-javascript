@@ -16,6 +16,8 @@ for (const [name, entry] of Object.entries(packageJson.exports)) {
 }
 const requiredFiles = [
   "LICENSE",
+  "dist/validation/bundle.js",
+  "validator/manifest.json",
   "README.md",
   "CHANGELOG.md",
   "docs/runtimes.md",

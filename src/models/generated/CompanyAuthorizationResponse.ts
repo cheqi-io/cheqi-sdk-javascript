@@ -33,6 +33,30 @@ export interface CompanyAuthorizationResponse {
      * @memberof CompanyAuthorizationResponse
      */
     grants?: Array<CompanyGrantMetadataResponse>;
+    /**
+     * Delegated access token for a sandbox test customer's personal receipt grant.
+     * @type {string}
+     * @memberof CompanyAuthorizationResponse
+     */
+    access_token?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof CompanyAuthorizationResponse
+     */
+    token_type?: string;
+    /**
+     *
+     * @type {number}
+     * @memberof CompanyAuthorizationResponse
+     */
+    expires_in?: number;
+    /**
+     *
+     * @type {string}
+     * @memberof CompanyAuthorizationResponse
+     */
+    refresh_token?: string;
 }
 
 /**
@@ -53,6 +77,10 @@ export function CompanyAuthorizationResponseFromJSONTyped(json: any, ignoreDiscr
     return {
 
         'grants': json['grants'] == null ? undefined : ((json['grants'] as Array<any>).map(CompanyGrantMetadataResponseFromJSON)),
+        'access_token': json['access_token'] == null ? undefined : json['access_token'],
+        'token_type': json['token_type'] == null ? undefined : json['token_type'],
+        'expires_in': json['expires_in'] == null ? undefined : json['expires_in'],
+        'refresh_token': json['refresh_token'] == null ? undefined : json['refresh_token'],
     };
 }
 
@@ -68,5 +96,9 @@ export function CompanyAuthorizationResponseToJSONTyped(value?: CompanyAuthoriza
     return {
 
         'grants': value['grants'] == null ? undefined : ((value['grants'] as Array<any>).map(CompanyGrantMetadataResponseToJSON)),
+        'access_token': value['access_token'],
+        'token_type': value['token_type'],
+        'expires_in': value['expires_in'],
+        'refresh_token': value['refresh_token'],
     };
 }

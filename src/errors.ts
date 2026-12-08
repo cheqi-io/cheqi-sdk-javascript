@@ -1,3 +1,5 @@
+import type { InvoiceValidationReport } from "./validation/receipt.js";
+
 export const ErrorCodes = {
   UNKNOWN_ERROR: "UNKNOWN_ERROR",
   VALIDATION_ERROR: "VALIDATION_ERROR",
@@ -36,6 +38,7 @@ export interface CheqiErrorOptions {
   errorCode?: ErrorCode;
   httpStatusCode?: number;
   correlationId?: string | null;
+  validationReport?: InvoiceValidationReport;
   cause?: unknown;
 }
 
@@ -44,6 +47,7 @@ export class CheqiSDKError extends Error {
   readonly httpStatusCode: number;
   readonly correlationId: string | null;
   readonly timestamp: Date;
+  readonly validationReport?: InvoiceValidationReport;
 
   constructor(message: string, options: CheqiErrorOptions = {}) {
     super(message, { cause: options.cause });
@@ -52,6 +56,7 @@ export class CheqiSDKError extends Error {
     this.httpStatusCode = options.httpStatusCode ?? 0;
     this.correlationId = options.correlationId ?? null;
     this.timestamp = new Date();
+    this.validationReport = options.validationReport;
   }
 
   hasHttpStatusCode(): boolean {

@@ -68,6 +68,8 @@ export * from './Period.js';
 export * from './PermanentFailureAcknowledgeRequest.js';
 export * from './Product.js';
 export * from './PublicKeyResponse.js';
+export * from './QrFallback.js';
+export * from './QrFallbackUpdate.js';
 export * from './ReceiptDocumentProfile.js';
 export * from './ReceiptEnvelope.js';
 export * from './ReceiptEnvelopeDocument.js';

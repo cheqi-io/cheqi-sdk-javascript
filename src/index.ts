@@ -46,3 +46,4 @@ export type {
   RequestOptions,
   ReceiptIssueOptions
 } from "./types.js";
+export type { InvoiceValidationIssue, InvoiceValidationReport } from "./validation/receipt.js";

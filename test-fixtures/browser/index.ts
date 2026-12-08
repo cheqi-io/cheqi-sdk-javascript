@@ -42,12 +42,14 @@ export async function runIssuerFixture(publicKey: string, crypto?: CryptoProvide
 }
 
 export function createFixturePayload() {
+  const tax = { type: "VAT", rate: 21, category: "STANDARD" as const, taxableAmount: 10, amount: 2.1 };
   return createReceiptPayload({
     documentNumber: "R-FIXTURE-0001", issueDate: new Date("2026-10-03T10:00:00Z"),
     currency: "EUR", receiptSubtotal: "10.00", totalBeforeTax: "10.00",
     totalTaxAmount: "2.10", totalAmount: "12.10", taxesApplied: true,
+    taxes: [tax],
     paymentDetails: { paymentMeansCode: "48", paidAmount: 12.10, amountDue: 0, roundingAmount: 0 },
     products: [{ name: "Coffee", identifier: "SKU-1", quantity: 1,
-      unitCode: UnitCode.C62, unitPrice: "10.00", subtotal: "10.00", total: "12.10" }]
+      taxes: [tax], unitCode: UnitCode.C62, unitPrice: "10.00", subtotal: "10.00", total: "12.10" }]
   });
 }
