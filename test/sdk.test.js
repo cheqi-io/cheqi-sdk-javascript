@@ -301,7 +301,7 @@ test("receipt issuance sends one unchanged definitive payload per owner device",
   let submitted;
   const apiClient = {
     async matchCustomer() {
-      return { routeFound: true, matchId: "match-123", recipients };
+      return { routeFound: true, matchId: "match-123", recipients, supplierParty: { companyName: "Seller" } };
     },
     async submitEncryptedReceipt(envelope) {
       submitted = envelope;
@@ -340,6 +340,7 @@ test("receipt issuance sends one unchanged definitive payload per owner device",
   assert.equal(result.getCheqiReceiptId(), "CHQ-123");
   assert.equal(result.getDeliveryRouteType(), "DIGITAL");
   assert.equal(plaintexts.length, 2);
+  assert.equal(JSON.parse(plaintexts[0]).supplierParty.companyName, "Seller");
   assert.equal(plaintexts[0], plaintexts[1]);
   assert.equal(JSON.parse(plaintexts[0]).documentNumber, "R-100");
   assert.equal("receiptTemplateRequest" in JSON.parse(plaintexts[0]), false);
@@ -492,7 +493,7 @@ test("credit notes use their own generated envelope and preserve plaintext", asy
   const recipient = { id: "device-1", publicKey: "key" };
   const apiClient = {
     async matchCustomer() {
-      return { routeFound: true, matchId: "match-credit", recipients: [recipient] };
+      return { routeFound: true, matchId: "match-credit", supplierParty: { companyName: "Seller" }, recipients: [recipient] };
     },
     async submitEncryptedCreditNote(envelope) {
       submitted = envelope;
@@ -509,11 +510,12 @@ test("credit notes use their own generated envelope and preserve plaintext", asy
   const result = await service.issueCreditNote(
     { cheqiReceiptId: "CHQ-PARENT" },
     "CHQ-PARENT",
-    { documentNumber: "CN-1", totalAmount: 5 }
+    { documentNumber: "CN-1", totalAmount: 5, supplierParty: { companyName: "Stale" } }
   );
   assert.equal(result.isAccepted(), true);
   assert.equal(result.getParentCheqiReceiptId(), "CHQ-PARENT");
   assert.equal(JSON.parse(plaintext).documentNumber, "CN-1");
+  assert.equal(JSON.parse(plaintext).supplierParty.companyName, "Seller");
   assert.equal(submitted.parentCheqiReceiptId, "CHQ-PARENT");
   assert.equal(submitted.deviceDeliveries.length, 1);
 });
@@ -1026,7 +1028,7 @@ function recoveryService(overrides = {}) {
     },
     async getMatch(id, options) {
       calls.snapshots.push({ id, token: options?.accessToken });
-      return { matchId: id, state: "MATCHED", route: "DIGITAL",
+      return { matchId: id, state: "MATCHED", route: "DIGITAL", supplierParty: { companyName: "Original seller" },
         recipients: [{ id: "original-device", publicKey: "key" }] };
     },
     async submitEncryptedReceipt(envelope, options) {
@@ -1156,7 +1158,10 @@ test("resume MATCHED uses the original device snapshot and JavaScript options", 
   assert.equal(calls.submissions[0].token, "oauth");
   assert.equal(calls.submissions[0].envelope.storeId, "store");
   assert.equal(calls.submissions[0].envelope.deviceDeliveries[0].deviceRecipientId, "original-device");
-  assert.deepEqual(JSON.parse(calls.plaintext[0]), JSON.parse(JSON.stringify(payload)));
+  assert.deepEqual(JSON.parse(calls.plaintext[0]), {
+    ...JSON.parse(JSON.stringify(payload)), supplierParty: { companyName: "Original seller" }
+  });
+  assert.equal(payload.supplierParty, undefined);
   assert.equal(result.preparedDownload, null);
 });
 

@@ -113,10 +113,28 @@ export interface EncryptedReceiptDeliveryResponse {
     supplierPartyId?: string;
     /**
      *
+     * @type {string}
+     * @memberof EncryptedReceiptDeliveryResponse
+     */
+    supplierPartyName?: string;
+    /**
+     *
      * @type {Date}
      * @memberof EncryptedReceiptDeliveryResponse
      */
     creationDate?: Date;
+    /**
+     * Direct deliveries use receipt-payload for ReceiptPayload and credit-note-payload for CreditNotePayload.
+     * @type {string}
+     * @memberof EncryptedReceiptDeliveryResponse
+     */
+    contentType?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof EncryptedReceiptDeliveryResponse
+     */
+    receiptSharingGrantId?: string;
 }
 
 
@@ -160,7 +178,10 @@ export function EncryptedReceiptDeliveryResponseFromJSONTyped(json: any, ignoreD
         'expenseSubmissionId': json['expenseSubmissionId'] == null ? undefined : json['expenseSubmissionId'],
         'submittedByUserId': json['submittedByUserId'] == null ? undefined : json['submittedByUserId'],
         'supplierPartyId': json['supplierPartyId'] == null ? undefined : json['supplierPartyId'],
+        'supplierPartyName': json['supplierPartyName'] == null ? undefined : json['supplierPartyName'],
         'creationDate': json['creationDate'] == null ? undefined : (new Date(json['creationDate'])),
+        'contentType': json['contentType'] == null ? undefined : json['contentType'],
+        'receiptSharingGrantId': json['receiptSharingGrantId'] == null ? undefined : json['receiptSharingGrantId'],
     };
 }
 
@@ -189,6 +210,9 @@ export function EncryptedReceiptDeliveryResponseToJSONTyped(value?: EncryptedRec
         'expenseSubmissionId': value['expenseSubmissionId'],
         'submittedByUserId': value['submittedByUserId'],
         'supplierPartyId': value['supplierPartyId'],
+        'supplierPartyName': value['supplierPartyName'],
         'creationDate': value['creationDate'] == null ? undefined : ((value['creationDate']).toISOString()),
+        'contentType': value['contentType'],
+        'receiptSharingGrantId': value['receiptSharingGrantId'],
     };
 }

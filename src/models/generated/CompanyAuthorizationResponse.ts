@@ -34,7 +34,7 @@ export interface CompanyAuthorizationResponse {
      */
     grants?: Array<CompanyGrantMetadataResponse>;
     /**
-     * Delegated access token for a sandbox test customer's personal receipt grant.
+     * Delegated access token for an approved personal receipt grant.
      * @type {string}
      * @memberof CompanyAuthorizationResponse
      */
@@ -57,6 +57,12 @@ export interface CompanyAuthorizationResponse {
      * @memberof CompanyAuthorizationResponse
      */
     refresh_token?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof CompanyAuthorizationResponse
+     */
+    receipt_sharing_grant_id?: string;
 }
 
 /**
@@ -81,6 +87,7 @@ export function CompanyAuthorizationResponseFromJSONTyped(json: any, ignoreDiscr
         'token_type': json['token_type'] == null ? undefined : json['token_type'],
         'expires_in': json['expires_in'] == null ? undefined : json['expires_in'],
         'refresh_token': json['refresh_token'] == null ? undefined : json['refresh_token'],
+        'receipt_sharing_grant_id': json['receipt_sharing_grant_id'] == null ? undefined : json['receipt_sharing_grant_id'],
     };
 }
 
@@ -100,5 +107,6 @@ export function CompanyAuthorizationResponseToJSONTyped(value?: CompanyAuthoriza
         'token_type': value['token_type'],
         'expires_in': value['expires_in'],
         'refresh_token': value['refresh_token'],
+        'receipt_sharing_grant_id': value['receipt_sharing_grant_id'],
     };
 }

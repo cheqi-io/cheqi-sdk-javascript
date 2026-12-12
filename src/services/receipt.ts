@@ -25,6 +25,7 @@ import { serializeJson } from "../utils.js";
 import { canonicalizeJson } from "../rfc8785.js";
 import { sha256Hex } from "../utils.js";
 import { EncryptionService } from "./encryption.js";
+import { withSupplierParty } from "./matched-document.js";
 import { MatchingService } from "./matching.js";
 import { randomUuid, type CryptoProvider } from "../runtime-crypto.js";
 import { requireValidReceiptJson, serializeReceipt, validateReceiptJson, type InvoiceValidationReport } from "../validation/receipt.js";
@@ -103,7 +104,7 @@ export class ReceiptService {
       validateDeviceRecipients(resolution);
       try {
         return ReceiptResult.accepted(await this.submitPayload(
-          resolution.matchId!, resolution.recipients!, payloadJson, storeId, requestOptions
+          resolution, payloadJson, storeId, requestOptions
         ));
       } catch (error) {
         if (error instanceof CheqiApiError && error.httpStatusCode === 410) {
@@ -155,7 +156,7 @@ export class ReceiptService {
           if (match.route !== "DIGITAL" || !match.recipients?.length) {
             throw validationError("Match does not contain a digital owner-device route");
           }
-          return ReceiptResult.accepted(await this.submitPayload(matchId, match.recipients,
+          return ReceiptResult.accepted(await this.submitPayload(match,
             payloadJson, storeId, requestOptions));
         default:
           throw validationError("Unknown match state");
@@ -196,24 +197,26 @@ export class ReceiptService {
         throw validationError("Match does not contain a digital owner-device route");
       }
     }
-    return this.generateEnvelope(match.matchId!, match.recipients!, await requireValidReceiptJson(receiptPayload), storeId);
+    return this.generateEnvelope(match, await requireValidReceiptJson(receiptPayload), storeId);
   }
 
-  private async generateEnvelope(matchId: string, recipients: MatchedRecipient[],
+  private async generateEnvelope(match: RecipientResolutionResponse | MatchStatusResponse,
     payloadJson: string, storeId: string | null): Promise<EncryptedReceiptEnvelope> {
+    const { recipients, supplierParty } = match;
+    const matchId = match.matchId!;
     validateMatchId(matchId);
     if (!recipients?.length || recipients.some((recipient) => recipient == null)) {
       throw validationError("Match must contain owner devices");
     }
     return { matchId, storeId: storeId ?? undefined,
-      deviceDeliveries: await this.encryptForDevices(payloadJson, recipients) };
+      deviceDeliveries: await this.encryptForDevices(withSupplierParty(payloadJson, supplierParty), recipients) };
   }
 
-  private async submitPayload(matchId: string, recipients: MatchedRecipient[], payloadJson: string,
+  private async submitPayload(match: RecipientResolutionResponse | MatchStatusResponse, payloadJson: string,
     storeId: string | null, options: RequestOptions): Promise<ReceiptSubmissionResponse> {
     const response = await this.apiClient.submitEncryptedReceipt(
-      await this.generateEnvelope(matchId, recipients, payloadJson, storeId), options);
-    if (!response?.cheqiReceiptId?.trim() || response.matchId !== matchId) {
+      await this.generateEnvelope(match, payloadJson, storeId), options);
+    if (!response?.cheqiReceiptId?.trim() || response.matchId !== match.matchId) {
       throw new CheqiApiError("Invalid receipt submission response", { errorCode: ErrorCodes.INVALID_RESPONSE });
     }
     return response;

@@ -17,6 +17,7 @@ import type {
 import { validateRequestOptions } from "../http/request-options.js";
 import { serializeJson } from "../utils.js";
 import { EncryptionService } from "./encryption.js";
+import { withSupplierParty } from "./matched-document.js";
 import { MatchingService } from "./matching.js";
 
 /** Issues definitive credit-note values through the encrypted credit-note endpoint. */
@@ -72,7 +73,7 @@ export class CreditNoteService {
         matchId: resolution.matchId!,
         parentCheqiReceiptId,
         storeId: storeId ?? undefined,
-        deviceDeliveries: await this.encryptForDevices(plaintextJson, resolution.recipients!)
+        deviceDeliveries: await this.encryptForDevices(withSupplierParty(plaintextJson, resolution.supplierParty), resolution.recipients!)
       };
       const response = await this.apiClient.submitEncryptedCreditNote(envelope, requestOptions);
       return CreditNoteResult.accepted(parentCheqiReceiptId, response);

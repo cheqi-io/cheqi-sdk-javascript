@@ -47,7 +47,7 @@ export interface EncryptedReceiptEnvelope {
      */
     storeId?: string;
     /**
-     * Independently encrypted copies of the definitive receipt payload for the matched devices.
+     * One independently encrypted copy per matched device. Application recipients marked optional may be omitted. A sharing-only submission requires at least one eligible copy.
      * @type {Array<EncryptedReceiptPayload>}
      * @memberof EncryptedReceiptEnvelope
      */

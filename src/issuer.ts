@@ -18,7 +18,7 @@ export { createReceiptPayload, createProduct, createTax, createIdentificationDet
 export { PaymentType } from "./models/generated/PaymentType.js";
 export { UnitCode } from "./models/generated/UnitCode.js";
 export { ReceiptIssueState, ReceiptResult } from "./models.js";
-export type { CheqiSDKOptions, ReceiptIssueOptions, IdentificationDetails, ReceiptPayload } from "./types.js";
+export type { CheqiSDKOptions, ReceiptIssueOptions, IdentificationDetails, ReceiptPayload, ReceiptSupplierParty, CreditNotePayload } from "./types.js";
 export type { CryptoProvider } from "./runtime-crypto.js";
 export type { FetchLike, FetchRequestInit, FetchResponse } from "./transport.js";
 export { CryptoUnavailableError } from "./errors.js";
