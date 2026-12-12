@@ -74,6 +74,21 @@ export class DecryptionService {
 
   /** Accepts either a polling delivery or `data.encryptedReceipt` webhook envelope. */
   async decryptReceipt(delivery: ReceiptDelivery, privateKeyBase64: string): Promise<ReceiptEnvelope> {
+    if (delivery?.contentType) {
+      throw new DecryptionError("Use decryptDirectPayload for Direct receipt and credit-note deliveries");
+    }
+    return ReceiptEnvelopeFromJSON(await this.decryptDocument(delivery, privateKeyBase64));
+  }
+
+  /** Preserves the complete issuer JSON, including the embedded seller, from a Direct delivery. */
+  async decryptDirectPayload(delivery: ReceiptDelivery, privateKeyBase64: string): Promise<Record<string, unknown>> {
+    if (delivery?.contentType !== "receipt-payload" && delivery?.contentType !== "credit-note-payload") {
+      throw new DecryptionError("Expected a Direct receipt or credit-note payload");
+    }
+    return this.decryptDocument(delivery, privateKeyBase64);
+  }
+
+  private async decryptDocument(delivery: ReceiptDelivery, privateKeyBase64: string): Promise<Record<string, unknown>> {
     if (!delivery) {
       throw new TypeError("delivery cannot be null");
     }
@@ -88,7 +103,11 @@ export class DecryptionService {
         encryptedEnvelope,
         await rsaDecrypt(encryptedEnvelopeKey, privateKeyBase64, this.crypto), this.crypto
       );
-      return ReceiptEnvelopeFromJSON(JSON.parse(plaintext));
+      const document = JSON.parse(plaintext);
+      if (!document || typeof document !== "object" || Array.isArray(document)) {
+        throw new TypeError("Expected a JSON document");
+      }
+      return document;
     } catch (error) {
       if (error instanceof CryptoUnavailableError) throw error;
       throw new DecryptionError("Failed to decrypt receipt envelope", { cause: error });

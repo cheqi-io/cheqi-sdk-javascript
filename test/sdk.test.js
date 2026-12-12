@@ -520,6 +520,25 @@ test("credit notes use their own generated envelope and preserve plaintext", asy
   assert.equal(submitted.deviceDeliveries.length, 1);
 });
 
+test("Direct deliveries preserve the embedded seller and document fields", async () => {
+  const { privateKeyB64, publicKeyB64 } = rsaKeyPair();
+  const decryption = new DecryptionService();
+  for (const [contentType, body] of [
+    ["receipt-payload", { documentNumber: "INV-1", products: [{ name: "Fuel" }] }],
+    ["credit-note-payload", { creditNoteTemplateRequest: { originatorDocumentReference: "INV-1" } }]
+  ]) {
+    const expected = { supplierParty: { companyName: "Sandbox Merchant FR" }, taxesApplied: true, ...body };
+    const encrypted = await new EncryptionService().encryptForDevice(JSON.stringify(expected), {
+      id: "app", publicKey: publicKeyB64
+    });
+    const delivery = { contentType, encryptedEnvelope: encrypted.encryptedContent,
+      encryptedEnvelopeKey: encrypted.encryptedAesKey };
+    assert.deepEqual(await decryption.decryptDirectPayload(delivery, privateKeyB64), expected);
+    await assert.rejects(decryption.decryptReceipt(delivery, privateKeyB64), /decryptDirectPayload/);
+    await assert.rejects(decryption.decryptDirectPayload({ ...delivery, contentType: "unknown" }, privateKeyB64));
+  }
+});
+
 test("queued and webhook receipt envelopes decrypt to the complete ReceiptEnvelope", async () => {
   const { privateKeyB64, publicKeyB64 } = rsaKeyPair();
   const expected = {

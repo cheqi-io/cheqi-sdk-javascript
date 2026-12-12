@@ -316,7 +316,10 @@ The validation checks product IDs, positive return quantities, reason codes, not
 
 ## Receipt and webhook decryption
 
-`decryptReceipt` accepts either an `EncryptedReceiptDeliveryResponse` from polling or a `WebhookReceiptEnvelope` from `data.encryptedReceipt` / `data.encryptedCreditNote`:
+For Direct deliveries with `contentType` equal to `receipt-payload` or `credit-note-payload`, call
+`await sdk.decryptionService.decryptDirectPayload(delivery, privateKeyBase64)` on the queue item or the verified webhook's encrypted document. The returned JSON includes the issuer's embedded `supplierParty`.
+
+For wallet deliveries, `decryptReceipt` accepts either an `EncryptedReceiptDeliveryResponse` from polling or a `WebhookReceiptEnvelope` from `data.encryptedReceipt` / `data.encryptedCreditNote`:
 
 ```ts
 const envelope = await sdk.decryptionService.decryptReceipt(
