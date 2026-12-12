@@ -118,12 +118,6 @@ paths:
               $ref: "#/components/schemas/AuthorizationCodeExchangeRequest"
         required: true
       responses:
-        "200":
-          description: Authorization code exchanged successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CompanyAuthorizationResponse"
         "401":
           description: Invalid client credentials
           content:
@@ -132,6 +126,12 @@ paths:
                 $ref: "#/components/schemas/CompanyAuthorizationResponse"
         "400":
           description: "Invalid, expired, or already used authorization code"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompanyAuthorizationResponse"
+        "200":
+          description: Authorization code exchanged successfully
           content:
             '*/*':
               schema:
@@ -204,6 +204,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/OAuthTokenExchangeResponse"
+        "400":
+          description: Invalid authorization code or request parameters
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
         "200":
           description: OAuth exchange completed successfully
           content:
@@ -219,12 +225,6 @@ paths:
                     token_type: bearer
                     expires_in: 900
                     scope: receipt:issue
-        "400":
-          description: Invalid authorization code or request parameters
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
       security: []
   /company/{companyId}/stores/{storeId}:
     get:
@@ -259,6 +259,12 @@ paths:
           type: string
           format: uuid
       responses:
+        "200":
+          description: Store retrieved successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
         "403":
           description: Not authorized to view this store
           content:
@@ -267,12 +273,6 @@ paths:
                 $ref: "#/components/schemas/StoreDTO"
         "404":
           description: Store or company not found
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/StoreDTO"
-        "200":
-          description: Store retrieved successfully
           content:
             '*/*':
               schema:
@@ -311,6 +311,12 @@ paths:
               $ref: "#/components/schemas/UpdateStoreRequest"
         required: true
       responses:
+        "200":
+          description: Store updated successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
         "404":
           description: Store or company not found
           content:
@@ -329,12 +335,6 @@ paths:
             '*/*':
               schema:
                 type: object
-        "200":
-          description: Store updated successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/StoreDTO"
   /company/receipt-settings/qr-fallback:
     put:
       tags:
@@ -435,16 +435,16 @@ paths:
               $ref: "#/components/schemas/WebhookRequestBody"
         required: true
       responses:
-        "400":
-          description: Invalid webhook request data
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/WebhookResponse"
         "200":
           description: Webhook subscription created successfully
           content:
             application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookResponse"
+        "400":
+          description: Invalid webhook request data
+          content:
+            '*/*':
               schema:
                 $ref: "#/components/schemas/WebhookResponse"
         "409":
@@ -574,18 +574,18 @@ paths:
             '*/*':
               schema:
                 type: object
-        "400":
-          description: Invalid request data
-          content:
-            '*/*':
-              schema:
-                type: object
         "201":
           description: Store created successfully
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
+        "400":
+          description: Invalid request data
+          content:
+            '*/*':
+              schema:
+                type: object
       security:
       - cheqi_oauth: []
       - cheqi_api_key: []
@@ -595,9 +595,9 @@ paths:
     post:
       tags:
       - Recipient Management
-      summary: Resolve receipt processing devices
+      summary: Resolve issuance recipients
       description: |-
-        Matches the customer from the provided identification details and returns one temporary recipient for every device owned by the matched customer. Each device receives an independently encrypted generation request. Downstream wallet and third-party recipients are resolved later for exactly one processing device.
+        Matches the customer from the provided identification details and returns one temporary recipient for every device owned by the matched customer. Each successful match also includes eligible direct-sharing application keys. Copies marked optional may be omitted. Without eligible recipients, the issuer's configured fallback applies. Downstream wallet and third-party recipients are resolved later for exactly one processing device.
 
         **Accessible for:** Company, Client Application
       operationId: matchCustomer
@@ -630,12 +630,6 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
-        "200":
-          description: Recipient successfully resolved and matched
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/RecipientResolutionResponse"
         "401":
           description: Authentication required
           content:
@@ -644,6 +638,12 @@ paths:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
         "400":
           description: Invalid identification details provided
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecipientResolutionResponse"
+        "200":
+          description: Recipient successfully resolved and matched
           content:
             '*/*':
               schema:
@@ -712,7 +712,7 @@ paths:
       - Receipt Management
       summary: Submit an encrypted receipt payload
       description: |-
-        Queues independently encrypted definitive receipt payloads for the devices returned by POST /recipient/resolve. Replays by the original requester return the original acceptance result even with regenerated ciphertext. An active submission returns IN_PROGRESS and Retry-After: 2. Expired unsubmitted matches return EXPIRED with HTTP 410. The backend never decrypts these requests.
+        Queues independently encrypted definitive receipt payloads for the devices returned by POST /recipient/resolve and any submitted optional sharing copies. A sharing-only submission succeeds when at least one copy is queued. Replays by the original requester return the original acceptance result even with regenerated ciphertext. An active submission returns IN_PROGRESS and Retry-After: 2. Expired unsubmitted matches return EXPIRED with HTTP 410. The backend never decrypts these requests.
 
         **Accessible for:** Company, Client Application
       operationId: submitEncryptedReceipt
@@ -739,12 +739,6 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ReceiptSubmissionResponse"
-        "400":
-          description: Invalid encrypted generation request
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ReceiptSubmissionResponse"
         "202":
           description: Encrypted receipt payload accepted for on-device formatting
           content:
@@ -753,12 +747,20 @@ paths:
                 oneOf:
                 - $ref: "#/components/schemas/ReceiptSubmissionResponse"
                 - $ref: "#/components/schemas/MatchStatusResponse"
-        "410":
-          description: Unsubmitted match expired
+        "400":
+          description: Invalid encrypted generation request
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/MatchStatusResponse"
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "422":
+          description: "No digital copy was accepted. DOWNLOAD_FALLBACK requests a\
+            \ client-encrypted download. When routeFound is false, use the issuer’\
+            s own fallback."
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecipientResolutionResponse"
         "404":
           description: Match absent or belongs to another requester
           content:
@@ -771,6 +773,12 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "410":
+          description: Unsubmitted match expired
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MatchStatusResponse"
       security:
       - cheqi_oauth:
         - receipt:issue
@@ -831,8 +839,20 @@ paths:
               $ref: "#/components/schemas/ClientReceiptDownloadRequest"
         required: true
       responses:
+        "200":
+          description: Idempotent replay of an identical earlier upload
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
         "409":
           description: A different receipt is already stored under this download id
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
+        "201":
+          description: Encrypted receipt stored
           content:
             '*/*':
               schema:
@@ -849,18 +869,6 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ClientReceiptDownloadResponse"
-        "200":
-          description: Idempotent replay of an identical earlier upload
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
-        "201":
-          description: Encrypted receipt stored
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
       security:
       - cheqi_oauth:
         - receipt:issue
@@ -873,7 +881,7 @@ paths:
       - Credit Note Management
       summary: Submit encrypted credit-note generation input
       description: |-
-        Submits independently encrypted credit-note generation input for every matched owner device. Devices generate CHEQI JSON and any requested UBL CreditNote locally.
+        Submits independently encrypted credit-note generation input for every matched owner device. Eligible direct-sharing applications can receive independently encrypted credit-note JSON directly, including when there are no owner devices. Devices generate CHEQI JSON and any requested UBL CreditNote locally.
 
         **Accessible for:** Company, Client Application
       operationId: submitEncryptedReceipt_1
@@ -890,18 +898,26 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ReceiptSubmissionResponse"
-        "403":
-          description: Insufficient permissions - requires receipt:issue scope
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ReceiptSubmissionResponse"
         "202":
           description: Encrypted credit-note generation job accepted
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "403":
+          description: Insufficient permissions - requires receipt:issue scope
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "422":
+          description: "No digital copy was accepted. DOWNLOAD_FALLBACK requests a\
+            \ client-encrypted download. When routeFound is false, use the issuer’\
+            s own fallback."
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecipientResolutionResponse"
       security:
       - cheqi_oauth:
         - receipt:issue
@@ -931,6 +947,12 @@ paths:
               $ref: "#/components/schemas/CreateChildCompanyRequest"
         required: true
       responses:
+        "400":
+          description: Invalid company details or company identifier format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "403":
           description: User is not authorized to create child companies for this parent
           content:
@@ -949,12 +971,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CompanyResponse"
-        "400":
-          description: Invalid company details or company identifier format
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
       x-accessible-for: User
   /company/{id}/invite/employees:
     post:
@@ -981,12 +997,6 @@ paths:
               $ref: "#/components/schemas/InviteEmployeeRequest"
         required: true
       responses:
-        "200":
-          description: "Existing members, new invitations, and pending invitations"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/InviteEmployeesResponse"
         "400":
           description: Invalid invitation request
           content:
@@ -995,6 +1005,12 @@ paths:
                 $ref: "#/components/schemas/InviteEmployeesResponse"
         "404":
           description: Company not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteEmployeesResponse"
+        "200":
+          description: "Existing members, new invitations, and pending invitations"
           content:
             application/json:
               schema:
@@ -1095,14 +1111,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "404":
-          description: Client application not found or public key not configured
+        "200":
+          description: Public key retrieved successfully
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicKeyResponse"
-        "200":
-          description: Public key retrieved successfully
+        "404":
+          description: Client application not found or public key not configured
           content:
             application/json:
               schema:
@@ -1407,12 +1423,6 @@ paths:
         **Accessible for:** Client Application, Company
       operationId: getQueuedReceipts
       responses:
-        "200":
-          description: Queued receipts returned successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
         "403":
           description: Insufficient receipt read permission
           content:
@@ -1422,6 +1432,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
+        "200":
+          description: Queued receipts returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
       security:
       - cheqi_oauth:
         - receipt:read
@@ -1476,10 +1492,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthGrantCompanyResponse"
-        "400":
-          description: Shared token requires one valid Cheqi-Company-Id header
         "403":
           description: Company profile access denied
+        "400":
+          description: Shared token requires one valid Cheqi-Company-Id header
       security:
       - cheqi_oauth:
         - company:read
@@ -1728,11 +1744,14 @@ components:
           type: boolean
     ReceiptFormat:
       type: string
-      description: "Receipt output selection. Choose at most one invoice format: UBL_INVOICE\
-        \ (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas) or UBL_INVOICE_2_1_EN16931_CORE_2017_V1\
-        \ (EN 16931:2017 core invoice, UBL 2.1 binding)."
+      description: "CHEQI selects wallet-generated JSON. CHEQI_JSON_DIRECT selects\
+        \ the issuer payload for direct application delivery. Choose at most one invoice\
+        \ format: UBL_INVOICE (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas)\
+        \ or UBL_INVOICE_2_1_EN16931_CORE_2017_V1 (EN 16931:2017 core invoice, UBL\
+        \ 2.1 binding)."
       enum:
       - CHEQI
+      - CHEQI_JSON_DIRECT
       - UBL_PURCHASE_RECEIPT
       - UBL_INVOICE
       - UBL_CREDIT_NOTE
@@ -1964,9 +1983,82 @@ components:
       enum:
       - BUSINESS
       - CONSUMER
+    CompanyIdentifierDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of this company identifier entry
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        identifierType:
+          $ref: "#/components/schemas/CompanyIdentifierType"
+        registrationScheme:
+          type: string
+          description: The local registration scheme or registry name. Use a known
+            value or a custom string for unsupported registries.
+          example: KVK
+          enum:
+          - BN
+          - KENNITALA
+          - KVK
+          - HRB
+          - HRA
+          - SIREN
+          - SIRET
+          - KBO
+          - COMPANIES_HOUSE
+          - CNPJ
+          - ABN
+          - CIK
+          - OTHER
+        value:
+          type: string
+          description: "Identifier value, 1–255 characters without control characters.\
+            \ KVK requires exactly 8 digits; Dutch VAT requires NL followed by 9 digits,\
+            \ B and 2 digits. VAT must have an issuing country prefix and passes national\
+            \ format checks for all EU countries and XI. VAT spaces are removed and\
+            \ letters upper-cased. These are format checks, not registry or checksum\
+            \ verification."
+          example: "12345678"
+        label:
+          type: string
+          description: Human-readable display label for this identifier
+          example: KVK Number
+        countryCode:
+          type: string
+          description: "Issuing country from the canonical receipt country list, normalized\
+            \ to upper case. VAT prefix must match this country (GR uses EL, MC uses\
+            \ FR, LI uses CH; GB also accepts XI for Northern Ireland). May differ\
+            \ from the company address country."
+          example: NL
+        isVerified:
+          type: boolean
+          description: Whether this identifier has been verified by Cheqi
+          example: false
+        verifiedAt:
+          type: string
+          description: Timestamp when this identifier was verified
+          format: date-time
+          example: 2024-01-15T10:30:00Z
+    CompanyIdentifierType:
+      type: string
+      description: The type of identifier for a company
+      example: COMPANY_REGISTRATION
+      enum:
+      - COMPANY_REGISTRATION
+      - VAT
+      - TAX
+      - EIN
+      - DUNS
+      - OTHER
     MatchedRecipient:
       type: object
       properties:
+        optional:
+          type: boolean
+          description: True when the issuer may omit this encrypted copy. Every matched
+            device still requires a copy.
         id:
           type: string
           description: Temporary opaque recipient identifier for this match session.
@@ -1982,9 +2074,34 @@ components:
           description: "Receipt formats this recipient accepts (e.g., CHEQI, UBL_PURCHASE_RECEIPT)."
           items:
             $ref: "#/components/schemas/ReceiptFormat"
+    ReceiptSupplierParty:
+      type: object
+      properties:
+        companyName:
+          type: string
+        companyLegalName:
+          type: string
+        companyEmail:
+          type: string
+        phoneNumber:
+          type: string
+        companyLegalForm:
+          type: string
+        companyReceiptText:
+          type: string
+        identifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        address:
+          $ref: "#/components/schemas/SupplierAddress"
+      description: Seller snapshot returned by recipient resolution for matched digital
+        copies.
     RecipientResolutionResponse:
       type: object
       properties:
+        supplierParty:
+          $ref: "#/components/schemas/ReceiptSupplierParty"
         routeFound:
           type: boolean
           description: Indicates if Cheqi found a delivery route for the receipt
@@ -2016,6 +2133,23 @@ components:
           example: NL
         buyerType:
           $ref: "#/components/schemas/BuyerType"
+    SupplierAddress:
+      type: object
+      properties:
+        streetName:
+          type: string
+        additionalStreetName:
+          type: string
+        addressLine:
+          type: string
+        region:
+          type: string
+        cityName:
+          type: string
+        postalZone:
+          type: string
+        countryIsoCode:
+          type: string
     AcknowledgeRequest:
       type: object
       properties:
@@ -2057,8 +2191,9 @@ components:
           format: uuid
         deviceDeliveries:
           type: array
-          description: Independently encrypted copies of the definitive receipt payload
-            for the matched devices.
+          description: One independently encrypted copy per matched device. Application
+            recipients marked optional may be omitted. A sharing-only submission requires
+            at least one eligible copy.
           items:
             $ref: "#/components/schemas/EncryptedReceiptPayload"
       description: Encrypted definitive receipt payloads submitted for on-device formatting.
@@ -2139,6 +2274,8 @@ components:
         retryAfterSeconds:
           type: integer
           format: int32
+        supplierParty:
+          $ref: "#/components/schemas/ReceiptSupplierParty"
     Barcode:
       type: object
       properties:
@@ -2292,75 +2429,6 @@ components:
         clients.
       x-tags:
       - Receipt Management
-    CompanyIdentifierDTO:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier of this company identifier entry
-          format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        identifierType:
-          $ref: "#/components/schemas/CompanyIdentifierType"
-        registrationScheme:
-          type: string
-          description: The local registration scheme or registry name. Use a known
-            value or a custom string for unsupported registries.
-          example: KVK
-          enum:
-          - BN
-          - KENNITALA
-          - KVK
-          - HRB
-          - HRA
-          - SIREN
-          - SIRET
-          - KBO
-          - COMPANIES_HOUSE
-          - CNPJ
-          - ABN
-          - CIK
-          - OTHER
-        value:
-          type: string
-          description: "Identifier value, 1–255 characters without control characters.\
-            \ KVK requires exactly 8 digits; Dutch VAT requires NL followed by 9 digits,\
-            \ B and 2 digits. VAT must have an issuing country prefix and passes national\
-            \ format checks for all EU countries and XI. VAT spaces are removed and\
-            \ letters upper-cased. These are format checks, not registry or checksum\
-            \ verification."
-          example: "12345678"
-        label:
-          type: string
-          description: Human-readable display label for this identifier
-          example: KVK Number
-        countryCode:
-          type: string
-          description: "Issuing country from the canonical receipt country list, normalized\
-            \ to upper case. VAT prefix must match this country (GR uses EL, MC uses\
-            \ FR, LI uses CH; GB also accepts XI for Northern Ireland). May differ\
-            \ from the company address country."
-          example: NL
-        isVerified:
-          type: boolean
-          description: Whether this identifier has been verified by Cheqi
-          example: false
-        verifiedAt:
-          type: string
-          description: Timestamp when this identifier was verified
-          format: date-time
-          example: 2024-01-15T10:30:00Z
-    CompanyIdentifierType:
-      type: string
-      description: The type of identifier for a company
-      example: COMPANY_REGISTRATION
-      enum:
-      - COMPANY_REGISTRATION
-      - VAT
-      - TAX
-      - EIN
-      - DUNS
-      - OTHER
     Discount:
       required:
       - amount
@@ -3117,8 +3185,7 @@ components:
             $ref: "#/components/schemas/CompanyGrantMetadataResponse"
         access_token:
           type: string
-          description: Delegated access token for a sandbox test customer's personal
-            receipt grant.
+          description: Delegated access token for an approved personal receipt grant.
         token_type:
           type: string
         expires_in:
@@ -3126,6 +3193,9 @@ components:
           format: int64
         refresh_token:
           type: string
+        receipt_sharing_grant_id:
+          type: string
+          format: uuid
     CompanyGrantMetadataResponse:
       type: object
       properties:
@@ -3507,9 +3577,18 @@ components:
         supplierPartyId:
           type: string
           format: uuid
+        supplierPartyName:
+          type: string
         creationDate:
           type: string
           format: date-time
+        contentType:
+          type: string
+          description: Direct deliveries use receipt-payload for ReceiptPayload and
+            credit-note-payload for CreditNotePayload.
+        receiptSharingGrantId:
+          type: string
+          format: uuid
       description: Encrypted receipt or credit-note delivery envelope returned to
         an authorized recipient.
     OAuthGrantCompanyResponse:
@@ -3579,13 +3658,13 @@ components:
           $ref: "#/components/schemas/PageableObject"
         sort:
           $ref: "#/components/schemas/SortObject"
-        numberOfElements:
-          type: integer
-          format: int32
         first:
           type: boolean
         last:
           type: boolean
+        numberOfElements:
+          type: integer
+          format: int32
         empty:
           type: boolean
     PageableObject:
@@ -3676,6 +3755,7 @@ components:
       - PAYMENT_ACCOUNT
       - CARD
       - EMAIL
+      - RECEIPT_SHARING_GRANT
       - CASH
     WebhookReceiptEnvelope:
       type: object
@@ -3683,6 +3763,14 @@ components:
         companyId:
           type: string
           format: uuid
+        supplierPartyId:
+          type: string
+          description: Cheqi identifier of the issuing company for a directly shared
+            document.
+          format: uuid
+        supplierPartyName:
+          type: string
+          description: Issuing company name at direct delivery.
         userId:
           type: string
           format: uuid
@@ -3698,6 +3786,8 @@ components:
           format: uuid
         cheqiReceiptId:
           type: string
+        parentCheqiReceiptId:
+          type: string
         routingIdentifier:
           $ref: "#/components/schemas/RoutingIdentifier"
         encryptedEnvelope:
@@ -3708,6 +3798,10 @@ components:
           type: string
         recipientKeyAlgorithm:
           type: string
+        contentType:
+          type: string
+          description: "For direct sharing, receipt-payload identifies merchant ReceiptPayload\
+            \ JSON and credit-note-payload identifies CreditNotePayload JSON."
         envelopeVersion:
           type: integer
           format: int32
@@ -4009,6 +4103,8 @@ components:
       - totalTaxAmount
       type: object
       properties:
+        supplierParty:
+          $ref: "#/components/schemas/ReceiptSupplierParty"
         documentNumber:
           type: string
           description: Issuer-assigned receipt number.
@@ -4111,13 +4207,108 @@ components:
         jurisdictionalData:
           $ref: "#/components/schemas/JurisdictionalData"
       description: "Definitive merchant-supplied receipt values encrypted independently\
-        \ for each matched owner device. Cheqi never receives this object in plaintext.\
-        \ All monetary, tax, fiscalization, signature, sequence, and QR values must\
-        \ be provided by the issuer. Every new payload must satisfy the shared issuer\
-        \ validator, regardless of receiver formats; no financial values are inferred\
-        \ or repaired."
+        \ for each recipient or for a download. Cheqi never receives this object in\
+        \ plaintext. All monetary, tax, fiscalization, signature, sequence, and QR\
+        \ values must be provided by the issuer. Every new payload must satisfy the\
+        \ shared issuer validator, regardless of receiver formats; no financial values\
+        \ are inferred or repaired."
       x-tags:
       - Receipt Management
+    CreditNotePayload:
+      required:
+      - creditNoteTemplateRequest
+      - taxesApplied
+      type: object
+      properties:
+        supplierParty:
+          $ref: "#/components/schemas/ReceiptSupplierParty"
+        taxesApplied:
+          type: boolean
+        creditNoteTemplateRequest:
+          $ref: "#/components/schemas/CreditNoteTemplateRequest"
+      description: Issuer-supplied credit note. The issuer encrypts this document
+        independently for each matched recipient. Cheqi receives only the encrypted
+        content.
+      x-tags:
+      - Receipt Management
+    CreditNoteTemplateRequest:
+      required:
+      - creditNoteSubtotal
+      - currency
+      - documentNumber
+      - issueDate
+      - originatorDocumentReference
+      - products
+      - totalAmount
+      - totalBeforeTax
+      - totalTaxAmount
+      type: object
+      properties:
+        documentNumber:
+          type: string
+        originatorDocumentReference:
+          type: string
+          description: Original issuer-assigned document number. The encrypted submission
+            carries the Cheqi receipt ID separately as parentCheqiReceiptId.
+        identifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Identifier"
+        issueDate:
+          type: string
+          format: date-time
+        currency:
+          pattern: "[A-Z]{3}"
+          type: string
+        creditNoteSubtotal:
+          type: number
+          format: decimal
+        totalBeforeTax:
+          type: number
+          format: decimal
+        totalTaxAmount:
+          type: number
+          format: decimal
+        totalAmount:
+          type: number
+          format: decimal
+        totalDiscountAmount:
+          type: number
+          format: decimal
+        totalChargeAmount:
+          type: number
+          format: decimal
+        paymentDetails:
+          $ref: "#/components/schemas/PaymentDetails"
+        products:
+          maxItems: 1024
+          minItems: 1
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        discounts:
+          maxItems: 256
+          minItems: 0
+          type: array
+          items:
+            $ref: "#/components/schemas/Discount"
+        charges:
+          maxItems: 256
+          minItems: 0
+          type: array
+          items:
+            $ref: "#/components/schemas/Charge"
+        taxes:
+          maxItems: 64
+          minItems: 0
+          type: array
+          items:
+            $ref: "#/components/schemas/Tax"
+        period:
+          $ref: "#/components/schemas/Period"
+        jurisdictionalData:
+          $ref: "#/components/schemas/JurisdictionalData"
+      description: Issuer-supplied correction with positive credited amounts.
     CreditNoteContextEnvelope:
       type: object
       properties:

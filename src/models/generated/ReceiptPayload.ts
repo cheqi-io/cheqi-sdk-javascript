@@ -69,6 +69,13 @@ import {
     PaymentDetailsToJSON,
     PaymentDetailsToJSONTyped,
 } from './PaymentDetails.js';
+import type { ReceiptSupplierParty } from './ReceiptSupplierParty.js';
+import {
+    ReceiptSupplierPartyFromJSON,
+    ReceiptSupplierPartyFromJSONTyped,
+    ReceiptSupplierPartyToJSON,
+    ReceiptSupplierPartyToJSONTyped,
+} from './ReceiptSupplierParty.js';
 import type { Tax } from './Tax.js';
 import {
     TaxFromJSON,
@@ -78,11 +85,17 @@ import {
 } from './Tax.js';
 
 /**
- * Definitive merchant-supplied receipt values encrypted independently for each matched owner device. Cheqi never receives this object in plaintext. All monetary, tax, fiscalization, signature, sequence, and QR values must be provided by the issuer. Every new payload must satisfy the shared issuer validator, regardless of receiver formats; no financial values are inferred or repaired.
+ * Definitive merchant-supplied receipt values encrypted independently for each recipient or for a download. Cheqi never receives this object in plaintext. All monetary, tax, fiscalization, signature, sequence, and QR values must be provided by the issuer. Every new payload must satisfy the shared issuer validator, regardless of receiver formats; no financial values are inferred or repaired.
  * @export
  * @interface ReceiptPayload
  */
 export interface ReceiptPayload {
+    /**
+     *
+     * @type {ReceiptSupplierParty}
+     * @memberof ReceiptPayload
+     */
+    supplierParty?: ReceiptSupplierParty;
     /**
      * Issuer-assigned receipt number.
      * @type {string}
@@ -239,6 +252,7 @@ export function ReceiptPayloadFromJSONTyped(json: any, ignoreDiscriminator: bool
     }
     return {
 
+        'supplierParty': json['supplierParty'] == null ? undefined : ReceiptSupplierPartyFromJSON(json['supplierParty']),
         'documentNumber': json['documentNumber'],
         'identifiers': json['identifiers'] == null ? undefined : ((json['identifiers'] as Array<any>).map(IdentifierFromJSON)),
         'issueDate': (new Date(json['issueDate'])),
@@ -274,6 +288,7 @@ export function ReceiptPayloadToJSONTyped(value?: ReceiptPayload | null, ignoreD
 
     return {
 
+        'supplierParty': ReceiptSupplierPartyToJSON(value['supplierParty']),
         'documentNumber': value['documentNumber'],
         'identifiers': value['identifiers'] == null ? undefined : ((value['identifiers'] as Array<any>).map(IdentifierToJSON)),
         'issueDate': ((value['issueDate']).toISOString()),

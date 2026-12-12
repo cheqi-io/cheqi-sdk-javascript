@@ -43,6 +43,8 @@ export type {
   ReceiptEnvelopeDocument,
   ReceiptFormat,
   ReceiptPayload,
+  ReceiptSupplierParty,
+  CreditNotePayload,
   ReceiptSubmissionResponse,
   RecipientResolutionResponse,
   RefundBankAccount,

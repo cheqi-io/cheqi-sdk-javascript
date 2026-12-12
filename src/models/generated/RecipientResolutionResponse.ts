@@ -27,6 +27,13 @@ import {
     BuyerTypeToJSON,
     BuyerTypeToJSONTyped,
 } from './BuyerType.js';
+import type { ReceiptSupplierParty } from './ReceiptSupplierParty.js';
+import {
+    ReceiptSupplierPartyFromJSON,
+    ReceiptSupplierPartyFromJSONTyped,
+    ReceiptSupplierPartyToJSON,
+    ReceiptSupplierPartyToJSONTyped,
+} from './ReceiptSupplierParty.js';
 
 /**
  *
@@ -34,6 +41,12 @@ import {
  * @interface RecipientResolutionResponse
  */
 export interface RecipientResolutionResponse {
+    /**
+     *
+     * @type {ReceiptSupplierParty}
+     * @memberof RecipientResolutionResponse
+     */
+    supplierParty?: ReceiptSupplierParty;
     /**
      * Indicates if Cheqi found a delivery route for the receipt
      * @type {boolean}
@@ -107,6 +120,7 @@ export function RecipientResolutionResponseFromJSONTyped(json: any, ignoreDiscri
     }
     return {
 
+        'supplierParty': json['supplierParty'] == null ? undefined : ReceiptSupplierPartyFromJSON(json['supplierParty']),
         'routeFound': json['routeFound'] == null ? undefined : json['routeFound'],
         'deliveryRouteType': json['deliveryRouteType'] == null ? undefined : json['deliveryRouteType'],
         'matchId': json['matchId'] == null ? undefined : json['matchId'],
@@ -128,6 +142,7 @@ export function RecipientResolutionResponseToJSONTyped(value?: RecipientResoluti
 
     return {
 
+        'supplierParty': ReceiptSupplierPartyToJSON(value['supplierParty']),
         'routeFound': value['routeFound'],
         'deliveryRouteType': value['deliveryRouteType'],
         'matchId': value['matchId'],

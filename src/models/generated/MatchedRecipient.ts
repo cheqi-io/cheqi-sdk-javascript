@@ -28,6 +28,12 @@ import {
  */
 export interface MatchedRecipient {
     /**
+     * True when the issuer may omit this encrypted copy. Every matched device still requires a copy.
+     * @type {boolean}
+     * @memberof MatchedRecipient
+     */
+    optional?: boolean;
+    /**
      * Temporary opaque recipient identifier for this match session.
      * @type {string}
      * @memberof MatchedRecipient
@@ -70,6 +76,7 @@ export function MatchedRecipientFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
     return {
 
+        'optional': json['optional'] == null ? undefined : json['optional'],
         'id': json['id'] == null ? undefined : json['id'],
         'publicKey': json['publicKey'] == null ? undefined : json['publicKey'],
         'keyAlgorithm': json['keyAlgorithm'] == null ? undefined : json['keyAlgorithm'],
@@ -88,6 +95,7 @@ export function MatchedRecipientToJSONTyped(value?: MatchedRecipient | null, ign
 
     return {
 
+        'optional': value['optional'],
         'id': value['id'],
         'publicKey': value['publicKey'],
         'keyAlgorithm': value['keyAlgorithm'],
