@@ -16,7 +16,7 @@ import type {
 } from "../types.js";
 import { decodeKey } from "../utils.js";
 
-type ReceiptDelivery = (EncryptedReceiptDeliveryResponse | WebhookReceiptEnvelope) & { contentType?: string | null };
+type ReceiptDelivery = EncryptedReceiptDeliveryResponse | WebhookReceiptEnvelope;
 type CreditNoteInitiationDelivery =
   | EncryptedCreditNoteInitiationRequest
   | EncryptedCreditNoteInitiationRequestResponse
