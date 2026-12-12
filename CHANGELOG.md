@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-## 3.2.0
+## 3.3.0
 
 - Embed the matched seller in encrypted receipts and credit notes and expose the generated credit note payload model.
+
+## 3.2.0
 
 - Added local receipt validation through `await receiptService.validate(payload)`, using the Java SDK’s pinned Rust engine. Issuance now requires WebAssembly and rejects incomplete or inconsistent receipts with a structured validation report before contacting Cheqi.
 
