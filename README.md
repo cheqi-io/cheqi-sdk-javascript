@@ -76,11 +76,13 @@ const result = await issuer.issueReceipt(identificationDetails, receiptPayload);
 
 ## Receipt issuance
 
+For digital receipts and credit notes, the SDK embeds the seller returned by Cheqi in `supplierParty` before encrypting each wallet or Direct copy. The matched seller replaces any seller supplied by the caller. When rebuilding a receipt from a recovered match, the SDK uses that match’s seller. Download fallback needs no seller lookup.
+
 `ReceiptService.issueReceipt(...)` now performs the definitive zero-knowledge receipt flow:
 
 1. Serialize the issuer-supplied `ReceiptPayload` once and validate it locally.
 2. Resolve the delivery route from `IdentificationDetails`.
-3. Encrypt the same payload independently for every matched owner device.
+3. Encrypt the same payload independently for every matched recipient.
 4. Submit an `EncryptedReceiptEnvelope` containing ciphertext only.
 5. Return a `ReceiptResult` describing acceptance or a required fallback action.
 
@@ -242,7 +244,7 @@ await sdk.receiptService.submitEncryptedReceipt(encrypted, { accessToken });
 
 ## Delivery routes and download fallback
 
-- `DIGITAL`: encrypted once per owner device and submitted immediately, with recovery for uncertain outcomes.
+- `DIGITAL`: encrypted once per matched recipient and submitted immediately, with recovery for uncertain outcomes.
 - `DOWNLOAD_FALLBACK`: uploaded when local payment context is available; recoverable upload failures retain the prepared download. Without payment context, `isDownloadEnvelopeRequired()` is returned.
 - `EMAIL_FALLBACK`: `isEmailReceiptRequired()` is returned; `issueReceipt` does not send email automatically.
 

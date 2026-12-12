@@ -21,6 +21,7 @@ export const RoutingIdentifierType = {
     PAYMENT_ACCOUNT: 'PAYMENT_ACCOUNT',
     CARD: 'CARD',
     EMAIL: 'EMAIL',
+    RECEIPT_SHARING_GRANT: 'RECEIPT_SHARING_GRANT',
     CASH: 'CASH'
 } as const;
 export type RoutingIdentifierType = typeof RoutingIdentifierType[keyof typeof RoutingIdentifierType];

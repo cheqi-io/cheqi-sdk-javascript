@@ -34,6 +34,13 @@ import {
     MatchStateToJSON,
     MatchStateToJSONTyped,
 } from './MatchState.js';
+import type { ReceiptSupplierParty } from './ReceiptSupplierParty.js';
+import {
+    ReceiptSupplierPartyFromJSON,
+    ReceiptSupplierPartyFromJSONTyped,
+    ReceiptSupplierPartyToJSON,
+    ReceiptSupplierPartyToJSONTyped,
+} from './ReceiptSupplierParty.js';
 
 /**
  *
@@ -83,6 +90,12 @@ export interface MatchStatusResponse {
      * @memberof MatchStatusResponse
      */
     retryAfterSeconds?: number;
+    /**
+     *
+     * @type {ReceiptSupplierParty}
+     * @memberof MatchStatusResponse
+     */
+    supplierParty?: ReceiptSupplierParty;
 }
 
 
@@ -121,6 +134,7 @@ export function MatchStatusResponseFromJSONTyped(json: any, ignoreDiscriminator:
         'recipients': json['recipients'] == null ? undefined : ((json['recipients'] as Array<any>).map(MatchedRecipientFromJSON)),
         'submission': json['submission'] == null ? undefined : ReceiptSubmissionResponseFromJSON(json['submission']),
         'retryAfterSeconds': json['retryAfterSeconds'] == null ? undefined : json['retryAfterSeconds'],
+        'supplierParty': json['supplierParty'] == null ? undefined : ReceiptSupplierPartyFromJSON(json['supplierParty']),
     };
 }
 
@@ -142,5 +156,6 @@ export function MatchStatusResponseToJSONTyped(value?: MatchStatusResponse | nul
         'recipients': value['recipients'] == null ? undefined : ((value['recipients'] as Array<any>).map(MatchedRecipientToJSON)),
         'submission': ReceiptSubmissionResponseToJSON(value['submission']),
         'retryAfterSeconds': value['retryAfterSeconds'],
+        'supplierParty': ReceiptSupplierPartyToJSON(value['supplierParty']),
     };
 }

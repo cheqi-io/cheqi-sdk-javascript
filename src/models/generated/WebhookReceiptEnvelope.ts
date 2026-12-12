@@ -34,6 +34,18 @@ export interface WebhookReceiptEnvelope {
      */
     companyId?: string;
     /**
+     * Cheqi identifier of the issuing company for a directly shared document.
+     * @type {string}
+     * @memberof WebhookReceiptEnvelope
+     */
+    supplierPartyId?: string;
+    /**
+     * Issuing company name at direct delivery.
+     * @type {string}
+     * @memberof WebhookReceiptEnvelope
+     */
+    supplierPartyName?: string;
+    /**
      *
      * @type {string}
      * @memberof WebhookReceiptEnvelope
@@ -65,6 +77,12 @@ export interface WebhookReceiptEnvelope {
     cheqiReceiptId?: string;
     /**
      *
+     * @type {string}
+     * @memberof WebhookReceiptEnvelope
+     */
+    parentCheqiReceiptId?: string;
+    /**
+     *
      * @type {RoutingIdentifier}
      * @memberof WebhookReceiptEnvelope
      */
@@ -93,6 +111,12 @@ export interface WebhookReceiptEnvelope {
      * @memberof WebhookReceiptEnvelope
      */
     recipientKeyAlgorithm?: string;
+    /**
+     * For direct sharing, receipt-payload identifies merchant ReceiptPayload JSON and credit-note-payload identifies CreditNotePayload JSON.
+     * @type {string}
+     * @memberof WebhookReceiptEnvelope
+     */
+    contentType?: string;
     /**
      *
      * @type {number}
@@ -153,16 +177,20 @@ export function WebhookReceiptEnvelopeFromJSONTyped(json: any, ignoreDiscriminat
     return {
 
         'companyId': json['companyId'] == null ? undefined : json['companyId'],
+        'supplierPartyId': json['supplierPartyId'] == null ? undefined : json['supplierPartyId'],
+        'supplierPartyName': json['supplierPartyName'] == null ? undefined : json['supplierPartyName'],
         'userId': json['userId'] == null ? undefined : json['userId'],
         'deliveryPurpose': json['deliveryPurpose'] == null ? undefined : json['deliveryPurpose'],
         'expenseSubmissionId': json['expenseSubmissionId'] == null ? undefined : json['expenseSubmissionId'],
         'submittedByUserId': json['submittedByUserId'] == null ? undefined : json['submittedByUserId'],
         'cheqiReceiptId': json['cheqiReceiptId'] == null ? undefined : json['cheqiReceiptId'],
+        'parentCheqiReceiptId': json['parentCheqiReceiptId'] == null ? undefined : json['parentCheqiReceiptId'],
         'routingIdentifier': json['routingIdentifier'] == null ? undefined : RoutingIdentifierFromJSON(json['routingIdentifier']),
         'encryptedEnvelope': json['encryptedEnvelope'] == null ? undefined : json['encryptedEnvelope'],
         'encryptedEnvelopeKey': json['encryptedEnvelopeKey'] == null ? undefined : json['encryptedEnvelopeKey'],
         'publicKey': json['publicKey'] == null ? undefined : json['publicKey'],
         'recipientKeyAlgorithm': json['recipientKeyAlgorithm'] == null ? undefined : json['recipientKeyAlgorithm'],
+        'contentType': json['contentType'] == null ? undefined : json['contentType'],
         'envelopeVersion': json['envelopeVersion'] == null ? undefined : json['envelopeVersion'],
         'receiptGeneratorVersion': json['receiptGeneratorVersion'] == null ? undefined : json['receiptGeneratorVersion'],
         'finalHash': json['finalHash'] == null ? undefined : json['finalHash'],
@@ -183,16 +211,20 @@ export function WebhookReceiptEnvelopeToJSONTyped(value?: WebhookReceiptEnvelope
     return {
 
         'companyId': value['companyId'],
+        'supplierPartyId': value['supplierPartyId'],
+        'supplierPartyName': value['supplierPartyName'],
         'userId': value['userId'],
         'deliveryPurpose': value['deliveryPurpose'],
         'expenseSubmissionId': value['expenseSubmissionId'],
         'submittedByUserId': value['submittedByUserId'],
         'cheqiReceiptId': value['cheqiReceiptId'],
+        'parentCheqiReceiptId': value['parentCheqiReceiptId'],
         'routingIdentifier': RoutingIdentifierToJSON(value['routingIdentifier']),
         'encryptedEnvelope': value['encryptedEnvelope'],
         'encryptedEnvelopeKey': value['encryptedEnvelopeKey'],
         'publicKey': value['publicKey'],
         'recipientKeyAlgorithm': value['recipientKeyAlgorithm'],
+        'contentType': value['contentType'],
         'envelopeVersion': value['envelopeVersion'],
         'receiptGeneratorVersion': value['receiptGeneratorVersion'],
         'finalHash': value['finalHash'],
