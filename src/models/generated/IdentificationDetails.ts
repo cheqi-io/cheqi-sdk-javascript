@@ -83,6 +83,12 @@ export interface IdentificationDetails {
      * @memberof IdentificationDetails
      */
     pairingCode?: string;
+    /**
+     * Approved invoice delivery grant for the authenticated issuer. Supply this field alone.
+     * @type {string}
+     * @memberof IdentificationDetails
+     */
+    invoiceGrantId?: string;
 }
 
 
@@ -111,6 +117,7 @@ export function IdentificationDetailsFromJSONTyped(json: any, ignoreDiscriminato
         'recipientEmail': json['recipientEmail'] == null ? undefined : json['recipientEmail'],
         'cheqiReceiptId': json['cheqiReceiptId'] == null ? undefined : json['cheqiReceiptId'],
         'pairingCode': json['pairingCode'] == null ? undefined : json['pairingCode'],
+        'invoiceGrantId': json['invoiceGrantId'] == null ? undefined : json['invoiceGrantId'],
     };
 }
 
@@ -132,5 +139,6 @@ export function IdentificationDetailsToJSONTyped(value?: IdentificationDetails |
         'recipientEmail': value['recipientEmail'],
         'cheqiReceiptId': value['cheqiReceiptId'],
         'pairingCode': value['pairingCode'],
+        'invoiceGrantId': value['invoiceGrantId'],
     };
 }

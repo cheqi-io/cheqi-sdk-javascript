@@ -56,6 +56,30 @@ test("inviteUsers posts the email request and returns invitation outcomes", asyn
   assert.deepEqual(JSON.parse(captured.init.body), { emails: ["employee@example.com"], resendPending: true });
 });
 
+test("invoices use the buyer's grant and the payment routes", async () => {
+  const calls = [];
+  const sdk = new CheqiSDK({
+    apiEndpoint: Environment.SANDBOX,
+    apiKey: "api-key",
+    fetch: async (url, init) => {
+      calls.push([init.method, new URL(url).pathname, init.body]);
+      return calls.length === 1 ? Response.json({ routeFound: true }) : new Response(null, { status: 204 });
+    }
+  });
+  const invoiceGrantId = "5c5f6883-e36b-41ef-b9ed-c43454ac546c";
+  await sdk.matchingService.matchCustomer({ invoiceGrantId });
+  await sdk.invoiceService.confirmPayment("CHQ/1", "2027-01-28");
+  await sdk.invoiceService.withdrawPayment("CHQ/1");
+  assert.deepEqual(calls, [
+    ["POST", "/recipient/resolve", JSON.stringify({ invoiceGrantId })],
+    ["PUT", "/invoices/CHQ%2F1/payment", JSON.stringify({ paidAt: "2027-01-28" })],
+    ["DELETE", "/invoices/CHQ%2F1/payment", undefined]
+  ]);
+  await assert.rejects(sdk.invoiceService.confirmPayment(" ", "2027-01-28"), /cheqiReceiptId is required/);
+  await assert.rejects(sdk.invoiceService.confirmPayment("CHQ-1", new Date()), /YYYY-MM-DD/);
+  assert.equal(calls.length, 3);
+});
+
 test("receipt destination and webhook methods use the production routes", async () => {
   const calls = [];
   const sdk = new CheqiSDK({
@@ -1318,7 +1342,7 @@ test("generated expense metadata survives wallet and download decryption", async
   const { privateKeyB64, publicKeyB64 } = rsaKeyPair();
   const envelope = {
     cheqiReceiptId: "receipt", envelopeVersion: 1, receiptGeneratorVersion: "v1",
-    receiptUuid: "706920f8-63a7-4d9d-a92a-5889545562ce", documents: {}, documentProfiles: undefined,
+    receiptUuid: "706920f8-63a7-4d9d-a92a-5889545562ce", documents: {}, documentProfiles: undefined, paymentUrl: undefined,
     expenseSubmission: {
       expenseSubmissionId: "expense", targetCompanyId: "company", submittedByUserId: "user",
       submittedAt: new Date("2026-09-29T10:00:00Z"), reason: "Business lunch"

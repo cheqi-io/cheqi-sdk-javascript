@@ -57,6 +57,12 @@ export interface RegisterRequest {
      * @memberof RegisterRequest
      */
     formatPreferences?: Array<ReceiptFormat>;
+    /**
+     * Advertise support for encrypted supplier sources and buyer profiles. Requires separate company admin approval before activation. Omit to keep the current setting.
+     * @type {boolean}
+     * @memberof RegisterRequest
+     */
+    acceptsSourceDeliveries?: boolean;
 }
 
 /**
@@ -84,6 +90,7 @@ export function RegisterRequestFromJSONTyped(json: any, ignoreDiscriminator: boo
         'keyAlgorithm': json['keyAlgorithm'],
         'acceptsEmployeeSubmissions': json['acceptsEmployeeSubmissions'] == null ? undefined : json['acceptsEmployeeSubmissions'],
         'formatPreferences': json['formatPreferences'] == null ? undefined : ((json['formatPreferences'] as Array<any>).map(ReceiptFormatFromJSON)),
+        'acceptsSourceDeliveries': json['acceptsSourceDeliveries'] == null ? undefined : json['acceptsSourceDeliveries'],
     };
 }
 
@@ -103,5 +110,6 @@ export function RegisterRequestToJSONTyped(value?: RegisterRequest | null, ignor
         'keyAlgorithm': value['keyAlgorithm'],
         'acceptsEmployeeSubmissions': value['acceptsEmployeeSubmissions'],
         'formatPreferences': value['formatPreferences'] == null ? undefined : ((value['formatPreferences'] as Array<any>).map(ReceiptFormatToJSON)),
+        'acceptsSourceDeliveries': value['acceptsSourceDeliveries'],
     };
 }

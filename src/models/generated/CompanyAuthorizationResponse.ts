@@ -34,7 +34,7 @@ export interface CompanyAuthorizationResponse {
      */
     grants?: Array<CompanyGrantMetadataResponse>;
     /**
-     * Delegated access token for an approved personal receipt grant.
+     * Delegated access token for approved personal receipt or invoice access.
      * @type {string}
      * @memberof CompanyAuthorizationResponse
      */
@@ -63,6 +63,12 @@ export interface CompanyAuthorizationResponse {
      * @memberof CompanyAuthorizationResponse
      */
     receipt_sharing_grant_id?: string;
+    /**
+     * Reusable buyer routing reference for the authorized invoice issuer.
+     * @type {string}
+     * @memberof CompanyAuthorizationResponse
+     */
+    invoice_grant_id?: string;
 }
 
 /**
@@ -88,6 +94,7 @@ export function CompanyAuthorizationResponseFromJSONTyped(json: any, ignoreDiscr
         'expires_in': json['expires_in'] == null ? undefined : json['expires_in'],
         'refresh_token': json['refresh_token'] == null ? undefined : json['refresh_token'],
         'receipt_sharing_grant_id': json['receipt_sharing_grant_id'] == null ? undefined : json['receipt_sharing_grant_id'],
+        'invoice_grant_id': json['invoice_grant_id'] == null ? undefined : json['invoice_grant_id'],
     };
 }
 
@@ -108,5 +115,6 @@ export function CompanyAuthorizationResponseToJSONTyped(value?: CompanyAuthoriza
         'expires_in': value['expires_in'],
         'refresh_token': value['refresh_token'],
         'receipt_sharing_grant_id': value['receipt_sharing_grant_id'],
+        'invoice_grant_id': value['invoice_grant_id'],
     };
 }

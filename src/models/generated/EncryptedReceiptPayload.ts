@@ -14,25 +14,25 @@
 
 import { mapValues } from './runtime.js';
 /**
- * One encrypted definitive receipt payload addressed to an owner device.
+ * One encrypted definitive payload addressed to a matched recipient.
  * @export
  * @interface EncryptedReceiptPayload
  */
 export interface EncryptedReceiptPayload {
     /**
-     * Temporary device recipient ID returned by the recipient-resolution endpoint.
+     * Temporary recipient ID returned by the recipient-resolution endpoint.
      * @type {string}
      * @memberof EncryptedReceiptPayload
      */
     deviceRecipientId: string;
     /**
-     * Base64-encoded AES-256-GCM ciphertext for this device. After decryption, the plaintext JSON must conform to the ReceiptPayload schema shown under Receipt Management. Cheqi never receives or decrypts that plaintext.
+     * Base64-encoded AES-256-GCM ciphertext for this recipient. After decryption, the plaintext JSON must conform to the ReceiptPayload schema shown under Receipt Management. Cheqi never receives or decrypts that plaintext.
      * @type {string}
      * @memberof EncryptedReceiptPayload
      */
     encryptedContent: string;
     /**
-     * Base64-encoded AES content key encrypted with this device's public key.
+     * Base64-encoded AES content key encrypted with this recipient's public key.
      * @type {string}
      * @memberof EncryptedReceiptPayload
      */

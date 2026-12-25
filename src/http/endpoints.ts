@@ -6,6 +6,7 @@ export const Endpoints = {
   CLIENT_RECEIPT_DOWNLOAD_ENDPOINT: "/receipt/download",
   ENCRYPTED_CREDIT_NOTE_ENDPOINT: "/credit-note/encrypted",
   EMAIL_RECEIPT_ENDPOINT: "/receipt/email",
+  INVOICE_PAYMENT_ENDPOINT: (cheqiReceiptId: string): string => `/invoices/${encodeURIComponent(cheqiReceiptId)}/payment`,
   RECEIPT_DESTINATIONS_ENDPOINT: "/company/receipt-destinations",
   RECEIPT_DESTINATION_ENDPOINT: (id: string): string => `/company/receipt-destinations/${encodeURIComponent(id)}`,
   RECEIPT_DESTINATION_QUEUE_ENDPOINT: (id: string): string => `/company/receipt-destinations/${encodeURIComponent(id)}/receipts/queue`,

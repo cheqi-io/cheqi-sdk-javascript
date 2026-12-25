@@ -176,6 +176,32 @@ The same options work with `resumeReceipt` and `issueCreditNote`.
 
 `ReceiptPayload` is definitive. Supply `taxesApplied`, totals, line values, payment presentation, and jurisdictional data yourself. The SDK does not infer, calculate, or reconcile them.
 
+## Send an unpaid invoice
+
+An unpaid invoice is a normal receipt with an amount still due. The buyer approves you once through Cheqi OAuth with the `invoice:send` scope. Exchanging the authorization code returns `invoice_grant_id`. Store it and use it, without other identifiers, for every invoice to that buyer.
+
+```ts
+const invoice = await sdk.receiptService.issueReceipt({ invoiceGrantId }, receiptPayload);
+```
+
+Set these payment details:
+
+- `paidAmount` and `amountDue`: what was paid and what is still due.
+- `paymentMeansCode` `58` (SEPA transfer) or `30` (bank transfer), with your IBAN in `accountIdentifier`.
+- `dueDate`, and `paymentTerms` for extra conditions.
+- `paymentUrl`: an optional HTTPS payment link. Buyers see it alongside your IBAN.
+
+Issuance fails with a customer-not-found error if the buyer withdrew approval or has no wallet or app that can receive invoices.
+
+When you have received the full payment, confirm it so the buyer sees the invoice as paid. Do not send a second receipt. Both calls are safe to repeat.
+
+```ts
+await sdk.invoiceService.confirmPayment(invoice.cheqiReceiptId, "2027-01-28");
+
+// After a reversal or a mistake:
+await sdk.invoiceService.withdrawPayment(invoice.cheqiReceiptId);
+```
+
 ## Local receipt validation
 
 Use `validate` to check a receipt before issuance. It runs the same bundled Rust WebAssembly engine as the Java SDK. The full SDK and `createCheqiIssuer()` both expose this method. Validation runs locally without API credentials.

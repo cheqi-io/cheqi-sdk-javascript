@@ -53,6 +53,14 @@ function mapErrorCode(status: number) {
   return ErrorCodes.UNKNOWN_ERROR;
 }
 
+function requireInvoiceId(cheqiReceiptId: string): void {
+  if (!cheqiReceiptId?.trim()) {
+    throw new CheqiApiError("cheqiReceiptId is required", {
+      errorCode: ErrorCodes.INVALID_REQUEST, httpStatusCode: 400
+    });
+  }
+}
+
 /**
  * Builds a clean error message from an HTTP error response, parsing the backend
  * JSON body for a `message` / `error` / `error_description` field and applying
@@ -325,6 +333,25 @@ export class DefaultCheqiApiClient implements CheqiApiClient {
       options,
       operation: "deactivateStore",
       responseType: "void"
+    });
+  }
+
+  async confirmInvoicePayment(cheqiReceiptId: string, paidAt: string, options?: RequestOptions | null): Promise<void> {
+    requireInvoiceId(cheqiReceiptId);
+    if (typeof paidAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(paidAt)) {
+      throw new CheqiApiError("paidAt must be a YYYY-MM-DD date", {
+        errorCode: ErrorCodes.INVALID_REQUEST, httpStatusCode: 400
+      });
+    }
+    await this.request("PUT", Endpoints.INVOICE_PAYMENT_ENDPOINT(cheqiReceiptId), {
+      body: { paidAt }, options, operation: "confirmInvoicePayment", responseType: "void"
+    });
+  }
+
+  async withdrawInvoicePayment(cheqiReceiptId: string, options?: RequestOptions | null): Promise<void> {
+    requireInvoiceId(cheqiReceiptId);
+    await this.request("DELETE", Endpoints.INVOICE_PAYMENT_ENDPOINT(cheqiReceiptId), {
+      options, operation: "withdrawInvoicePayment", responseType: "void"
     });
   }
 

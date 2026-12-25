@@ -22,7 +22,7 @@ import {
 } from './EncryptedReceiptPayload.js';
 
 /**
- * Encrypted definitive receipt payloads submitted for on-device formatting.
+ * Encrypted definitive receipt payloads submitted for recipient-side formatting.
  * @export
  * @interface EncryptedReceiptEnvelope
  */
@@ -47,7 +47,7 @@ export interface EncryptedReceiptEnvelope {
      */
     storeId?: string;
     /**
-     * One independently encrypted copy per matched device. Application recipients marked optional may be omitted. A sharing-only submission requires at least one eligible copy.
+     * One independently encrypted copy per matched recipient. Application recipients marked optional may be omitted. A sharing-only submission requires at least one eligible copy.
      * @type {Array<EncryptedReceiptPayload>}
      * @memberof EncryptedReceiptEnvelope
      */

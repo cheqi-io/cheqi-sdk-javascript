@@ -13,14 +13,6 @@
  */
 
 import { mapValues } from './runtime.js';
-import type { ReceiptFormat } from './ReceiptFormat.js';
-import {
-    ReceiptFormatFromJSON,
-    ReceiptFormatFromJSONTyped,
-    ReceiptFormatToJSON,
-    ReceiptFormatToJSONTyped,
-} from './ReceiptFormat.js';
-
 /**
  *
  * @export
@@ -28,7 +20,7 @@ import {
  */
 export interface MatchedRecipient {
     /**
-     * True when the issuer may omit this encrypted copy. Every matched device still requires a copy.
+     * True when the issuer may omit this encrypted copy. Supply one copy for every other recipient.
      * @type {boolean}
      * @memberof MatchedRecipient
      */
@@ -51,12 +43,6 @@ export interface MatchedRecipient {
      * @memberof MatchedRecipient
      */
     keyAlgorithm?: string;
-    /**
-     * Receipt formats this recipient accepts (e.g., CHEQI, UBL_PURCHASE_RECEIPT).
-     * @type {Array<ReceiptFormat>}
-     * @memberof MatchedRecipient
-     */
-    acceptedFormats?: Array<ReceiptFormat>;
 }
 
 /**
@@ -80,7 +66,6 @@ export function MatchedRecipientFromJSONTyped(json: any, ignoreDiscriminator: bo
         'id': json['id'] == null ? undefined : json['id'],
         'publicKey': json['publicKey'] == null ? undefined : json['publicKey'],
         'keyAlgorithm': json['keyAlgorithm'] == null ? undefined : json['keyAlgorithm'],
-        'acceptedFormats': json['acceptedFormats'] == null ? undefined : ((json['acceptedFormats'] as Array<any>).map(ReceiptFormatFromJSON)),
     };
 }
 
@@ -99,6 +84,5 @@ export function MatchedRecipientToJSONTyped(value?: MatchedRecipient | null, ign
         'id': value['id'],
         'publicKey': value['publicKey'],
         'keyAlgorithm': value['keyAlgorithm'],
-        'acceptedFormats': value['acceptedFormats'] == null ? undefined : ((value['acceptedFormats'] as Array<any>).map(ReceiptFormatToJSON)),
     };
 }

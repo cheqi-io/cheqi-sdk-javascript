@@ -29,10 +29,10 @@ import {
 export interface PageableObject {
     /**
      *
-     * @type {number}
+     * @type {boolean}
      * @memberof PageableObject
      */
-    offset?: number;
+    unpaged?: boolean;
     /**
      *
      * @type {boolean}
@@ -59,10 +59,10 @@ export interface PageableObject {
     sort?: SortObject;
     /**
      *
-     * @type {boolean}
+     * @type {number}
      * @memberof PageableObject
      */
-    unpaged?: boolean;
+    offset?: number;
 }
 
 /**
@@ -82,12 +82,12 @@ export function PageableObjectFromJSONTyped(json: any, ignoreDiscriminator: bool
     }
     return {
 
-        'offset': json['offset'] == null ? undefined : json['offset'],
+        'unpaged': json['unpaged'] == null ? undefined : json['unpaged'],
         'paged': json['paged'] == null ? undefined : json['paged'],
         'pageNumber': json['pageNumber'] == null ? undefined : json['pageNumber'],
         'pageSize': json['pageSize'] == null ? undefined : json['pageSize'],
         'sort': json['sort'] == null ? undefined : SortObjectFromJSON(json['sort']),
-        'unpaged': json['unpaged'] == null ? undefined : json['unpaged'],
+        'offset': json['offset'] == null ? undefined : json['offset'],
     };
 }
 
@@ -102,11 +102,11 @@ export function PageableObjectToJSONTyped(value?: PageableObject | null, ignoreD
 
     return {
 
-        'offset': value['offset'],
+        'unpaged': value['unpaged'],
         'paged': value['paged'],
         'pageNumber': value['pageNumber'],
         'pageSize': value['pageSize'],
         'sort': SortObjectToJSON(value['sort']),
-        'unpaged': value['unpaged'],
+        'offset': value['offset'],
     };
 }

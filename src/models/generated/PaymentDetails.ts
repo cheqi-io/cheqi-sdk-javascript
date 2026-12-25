@@ -28,7 +28,7 @@ import {
  */
 export interface PaymentDetails {
     /**
-     * Issuer-supplied payment means code, such as 10 for cash, 48 for card, or 49 for direct debit.
+     * Issuer-supplied payment means code, such as 10 for cash, 30 for bank transfer, 48 for card, 49 for direct debit or 58 for SEPA transfer.
      * @type {string}
      * @memberof PaymentDetails
      */
@@ -52,7 +52,7 @@ export interface PaymentDetails {
      */
     cardLastFour?: string;
     /**
-     * Payment-account identifier when applicable.
+     * Payment-account identifier when applicable. For an unpaid invoice with code 30 or 58, supply the IBAN you want to be paid on. You can add paymentUrl as well.
      * @type {string}
      * @memberof PaymentDetails
      */
@@ -111,6 +111,12 @@ export interface PaymentDetails {
      * @memberof PaymentDetails
      */
     paymentMethods?: Array<PaymentMethod>;
+    /**
+     * Optional issuer-supplied HTTPS checkout URL for this invoice, in addition to the account to be paid on.
+     * @type {string}
+     * @memberof PaymentDetails
+     */
+    paymentUrl?: string;
 }
 
 /**
@@ -144,6 +150,7 @@ export function PaymentDetailsFromJSONTyped(json: any, ignoreDiscriminator: bool
         'dueDate': json['dueDate'] == null ? undefined : (new Date(json['dueDate'])),
         'paymentTerms': json['paymentTerms'] == null ? undefined : json['paymentTerms'],
         'paymentMethods': json['paymentMethods'] == null ? undefined : ((json['paymentMethods'] as Array<any>).map(PaymentMethodFromJSON)),
+        'paymentUrl': json['paymentUrl'] == null ? undefined : json['paymentUrl'],
     };
 }
 
@@ -172,5 +179,6 @@ export function PaymentDetailsToJSONTyped(value?: PaymentDetails | null, ignoreD
         'dueDate': value['dueDate'] == null ? undefined : ((value['dueDate']).toISOString().substring(0,10)),
         'paymentTerms': value['paymentTerms'],
         'paymentMethods': value['paymentMethods'] == null ? undefined : ((value['paymentMethods'] as Array<any>).map(PaymentMethodToJSON)),
+        'paymentUrl': value['paymentUrl'],
     };
 }

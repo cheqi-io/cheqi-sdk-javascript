@@ -83,6 +83,12 @@ export interface ReceiptEnvelope {
      * @memberof ReceiptEnvelope
      */
     documentProfiles?: Array<ReceiptDocumentProfile>;
+    /**
+     * Optional issuer-supplied HTTPS checkout URL for this invoice.
+     * @type {string}
+     * @memberof ReceiptEnvelope
+     */
+    paymentUrl?: string;
 }
 
 /**
@@ -114,6 +120,7 @@ export function ReceiptEnvelopeFromJSONTyped(json: any, ignoreDiscriminator: boo
         'receiptGeneratorVersion': json['receiptGeneratorVersion'],
         'receiptUuid': json['receiptUuid'],
         'documentProfiles': json['documentProfiles'] == null ? undefined : ((json['documentProfiles'] as Array<any>).map(ReceiptDocumentProfileFromJSON)),
+        'paymentUrl': json['paymentUrl'] == null ? undefined : json['paymentUrl'],
     };
 }
 
@@ -135,5 +142,6 @@ export function ReceiptEnvelopeToJSONTyped(value?: ReceiptEnvelope | null, ignor
         'receiptGeneratorVersion': value['receiptGeneratorVersion'],
         'receiptUuid': value['receiptUuid'],
         'documentProfiles': value['documentProfiles'] == null ? undefined : ((value['documentProfiles'] as Array<any>).map(ReceiptDocumentProfileToJSON)),
+        'paymentUrl': value['paymentUrl'],
     };
 }

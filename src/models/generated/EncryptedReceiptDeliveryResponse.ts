@@ -124,17 +124,17 @@ export interface EncryptedReceiptDeliveryResponse {
      */
     creationDate?: Date;
     /**
-     * Direct deliveries use receipt-payload for ReceiptPayload and credit-note-payload for CreditNotePayload.
-     * @type {string}
-     * @memberof EncryptedReceiptDeliveryResponse
-     */
-    contentType?: string;
-    /**
      *
      * @type {string}
      * @memberof EncryptedReceiptDeliveryResponse
      */
     receiptSharingGrantId?: string;
+    /**
+     * Direct deliveries use receipt-payload for ReceiptPayload and credit-note-payload for CreditNotePayload.
+     * @type {string}
+     * @memberof EncryptedReceiptDeliveryResponse
+     */
+    contentType?: string;
 }
 
 
@@ -180,8 +180,8 @@ export function EncryptedReceiptDeliveryResponseFromJSONTyped(json: any, ignoreD
         'supplierPartyId': json['supplierPartyId'] == null ? undefined : json['supplierPartyId'],
         'supplierPartyName': json['supplierPartyName'] == null ? undefined : json['supplierPartyName'],
         'creationDate': json['creationDate'] == null ? undefined : (new Date(json['creationDate'])),
-        'contentType': json['contentType'] == null ? undefined : json['contentType'],
         'receiptSharingGrantId': json['receiptSharingGrantId'] == null ? undefined : json['receiptSharingGrantId'],
+        'contentType': json['contentType'] == null ? undefined : json['contentType'],
     };
 }
 
@@ -212,7 +212,7 @@ export function EncryptedReceiptDeliveryResponseToJSONTyped(value?: EncryptedRec
         'supplierPartyId': value['supplierPartyId'],
         'supplierPartyName': value['supplierPartyName'],
         'creationDate': value['creationDate'] == null ? undefined : ((value['creationDate']).toISOString()),
-        'contentType': value['contentType'],
         'receiptSharingGrantId': value['receiptSharingGrantId'],
+        'contentType': value['contentType'],
     };
 }

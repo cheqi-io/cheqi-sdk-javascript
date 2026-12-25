@@ -6,6 +6,7 @@ import { CreditNoteService } from "./services/credit-note.js";
 import { DecryptionService } from "./services/decryption.js";
 import { DownloadService } from "./download/index.js";
 import { EncryptionService } from "./services/encryption.js";
+import { InvoiceService } from "./services/invoice.js";
 import { MatchingService } from "./services/matching.js";
 import { ReceiptService } from "./services/receipt.js";
 import { StoreService } from "./services/store.js";
@@ -48,6 +49,7 @@ export class CheqiSDK {
   readonly webhookService: WebhookService;
   readonly creditNoteService: CreditNoteService;
   readonly oauthService: OAuthService;
+  readonly invoiceService: InvoiceService;
 
   constructor(options: CheqiSDKOptions) {
     this.config = new CheqiSDKConfig(options);
@@ -74,6 +76,7 @@ export class CheqiSDK {
       options.crypto
     );
     this.oauthService = new OAuthService(this.apiClient);
+    this.invoiceService = new InvoiceService(this.apiClient);
   }
 
 }
