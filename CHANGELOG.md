@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.4.0
+
+- Send unpaid invoices to a buyer who approved you: use `invoiceGrantId` as the only identifier in `issueReceipt`.
+- Add `invoiceService.confirmPayment` and `invoiceService.withdrawPayment` so buyers see when an invoice was paid.
+- Refresh models from the OpenAPI specification, including `paymentUrl`. `MatchedRecipient.acceptedFormats` is removed because the API no longer returns it.
+
 ## 3.3.0
 
 - Embed the matched seller in encrypted receipts and credit notes and expose the generated credit note payload model.

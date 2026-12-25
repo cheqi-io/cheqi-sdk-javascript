@@ -16,7 +16,7 @@ export class MatchingService {
     }
     if (!hasValidIdentifiers(identificationDetails)) {
       throw new TypeError(
-        "Identification details must contain at least one identifier (card details, payment account details, receipt ID, email, pairing code, or payment type)"
+        "Identification details must contain at least one identifier (card details, payment account details, receipt ID, email, pairing code, invoice grant ID, or payment type)"
       );
     }
 
@@ -41,6 +41,7 @@ function hasValidIdentifiers(details: IdentificationDetails): boolean {
     details.cheqiReceiptId?.trim() ||
     details.recipientEmail?.trim() ||
     details.pairingCode?.trim() ||
+    details.invoiceGrantId?.trim() ||
     details.paymentType
   );
 }

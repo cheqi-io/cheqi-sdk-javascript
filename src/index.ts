@@ -16,6 +16,7 @@ export { MatchingService } from "./services/matching.js";
 export { ReceiptService } from "./services/receipt.js";
 export { CreditNoteService } from "./services/credit-note.js";
 export { VerificationService } from "./services/verification.js";
+export { InvoiceService } from "./services/invoice.js";
 export { StoreService } from "./services/store.js";
 export { CompanyService } from "./services/company.js";
 export { WebhookService } from "./services/webhook.js";

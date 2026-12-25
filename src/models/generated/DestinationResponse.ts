@@ -69,6 +69,12 @@ export interface DestinationResponse {
      * @memberof DestinationResponse
      */
     formatPreferences?: Array<ReceiptFormat>;
+    /**
+     *
+     * @type {boolean}
+     * @memberof DestinationResponse
+     */
+    acceptsSourceDeliveries?: boolean;
 }
 
 /**
@@ -95,6 +101,7 @@ export function DestinationResponseFromJSONTyped(json: any, ignoreDiscriminator:
         'active': json['active'] == null ? undefined : json['active'],
         'acceptsEmployeeSubmissions': json['acceptsEmployeeSubmissions'] == null ? undefined : json['acceptsEmployeeSubmissions'],
         'formatPreferences': json['formatPreferences'] == null ? undefined : ((json['formatPreferences'] as Array<any>).map(ReceiptFormatFromJSON)),
+        'acceptsSourceDeliveries': json['acceptsSourceDeliveries'] == null ? undefined : json['acceptsSourceDeliveries'],
     };
 }
 
@@ -116,5 +123,6 @@ export function DestinationResponseToJSONTyped(value?: DestinationResponse | nul
         'active': value['active'],
         'acceptsEmployeeSubmissions': value['acceptsEmployeeSubmissions'],
         'formatPreferences': value['formatPreferences'] == null ? undefined : ((value['formatPreferences'] as Array<any>).map(ReceiptFormatToJSON)),
+        'acceptsSourceDeliveries': value['acceptsSourceDeliveries'],
     };
 }

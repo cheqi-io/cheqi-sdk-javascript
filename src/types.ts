@@ -132,6 +132,9 @@ export interface CheqiApiClient {
     receipt: import("./models/generated/index.js").CheqiReceipt,
     options?: RequestOptions | null
   ): Promise<void>;
+  /** Confirms full payment of an invoice. `paidAt` is a calendar date (YYYY-MM-DD). */
+  confirmInvoicePayment(cheqiReceiptId: string, paidAt: string, options?: RequestOptions | null): Promise<void>;
+  withdrawInvoicePayment(cheqiReceiptId: string, options?: RequestOptions | null): Promise<void>;
   createStore(
     companyId: string,
     request: import("./models/generated/index.js").CreateStoreRequest,
