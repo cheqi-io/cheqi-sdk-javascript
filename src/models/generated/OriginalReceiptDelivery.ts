@@ -45,109 +45,109 @@ import {
 /**
  * One supplier payload and an independently encrypted buyer profile for a company destination. Decrypt each object locally. The supplier party snapshot is a fallback for older payloads.
  * @export
- * @interface SourceInboxDelivery
+ * @interface OriginalReceiptDelivery
  */
-export interface SourceInboxDelivery {
+export interface OriginalReceiptDelivery {
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     deliveryId?: string;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     destinationId?: string;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     cheqiReceiptId?: string;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     receiptUuid?: string;
     /**
      *
      * @type {DocumentType}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     documentType?: DocumentType;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     parentCheqiReceiptId?: string;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     supplierPartyId?: string;
     /**
      *
      * @type {ReceiptSupplierParty}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     supplierParty?: ReceiptSupplierParty;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     storeId?: string;
     /**
      *
      * @type {StoreDTO}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     store?: StoreDTO;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     publicKey?: string;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     recipientKeyAlgorithm?: string;
     /**
      *
      * @type {ReceiptSourceEnvelope}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     envelope?: ReceiptSourceEnvelope;
     /**
      *
      * @type {string}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     enrollmentId?: string;
     /**
      * Buyer profile revision pinned at the original purchase.
      * @type {number}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     customerRevision?: number;
     /**
      *
      * @type {Date}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     createdAt?: Date;
     /**
      *
      * @type {Date}
-     * @memberof SourceInboxDelivery
+     * @memberof OriginalReceiptDelivery
      */
     expiresAt?: Date;
 }
@@ -155,17 +155,17 @@ export interface SourceInboxDelivery {
 
 
 /**
- * Check if a given object implements the SourceInboxDelivery interface.
+ * Check if a given object implements the OriginalReceiptDelivery interface.
  */
-export function instanceOfSourceInboxDelivery(value: object): value is SourceInboxDelivery {
+export function instanceOfOriginalReceiptDelivery(value: object): value is OriginalReceiptDelivery {
     return true;
 }
 
-export function SourceInboxDeliveryFromJSON(json: any): SourceInboxDelivery {
-    return SourceInboxDeliveryFromJSONTyped(json, false);
+export function OriginalReceiptDeliveryFromJSON(json: any): OriginalReceiptDelivery {
+    return OriginalReceiptDeliveryFromJSONTyped(json, false);
 }
 
-export function SourceInboxDeliveryFromJSONTyped(json: any, ignoreDiscriminator: boolean): SourceInboxDelivery {
+export function OriginalReceiptDeliveryFromJSONTyped(json: any, ignoreDiscriminator: boolean): OriginalReceiptDelivery {
     if (json == null) {
         return json;
     }
@@ -191,11 +191,11 @@ export function SourceInboxDeliveryFromJSONTyped(json: any, ignoreDiscriminator:
     };
 }
 
-export function SourceInboxDeliveryToJSON(json: any): SourceInboxDelivery {
-    return SourceInboxDeliveryToJSONTyped(json, false);
+export function OriginalReceiptDeliveryToJSON(json: any): OriginalReceiptDelivery {
+    return OriginalReceiptDeliveryToJSONTyped(json, false);
 }
 
-export function SourceInboxDeliveryToJSONTyped(value?: SourceInboxDelivery | null, ignoreDiscriminator: boolean = false): any {
+export function OriginalReceiptDeliveryToJSONTyped(value?: OriginalReceiptDelivery | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

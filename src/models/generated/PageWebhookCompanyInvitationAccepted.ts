@@ -46,19 +46,13 @@ export interface PageWebhookCompanyInvitationAccepted {
      * @type {number}
      * @memberof PageWebhookCompanyInvitationAccepted
      */
-    totalPages?: number;
-    /**
-     *
-     * @type {number}
-     * @memberof PageWebhookCompanyInvitationAccepted
-     */
     totalElements?: number;
     /**
      *
      * @type {number}
      * @memberof PageWebhookCompanyInvitationAccepted
      */
-    numberOfElements?: number;
+    totalPages?: number;
     /**
      *
      * @type {PageableObject}
@@ -83,6 +77,12 @@ export interface PageWebhookCompanyInvitationAccepted {
      * @memberof PageWebhookCompanyInvitationAccepted
      */
     last?: boolean;
+    /**
+     *
+     * @type {number}
+     * @memberof PageWebhookCompanyInvitationAccepted
+     */
+    numberOfElements?: number;
     /**
      *
      * @type {number}
@@ -126,13 +126,13 @@ export function PageWebhookCompanyInvitationAcceptedFromJSONTyped(json: any, ign
     }
     return {
 
-        'totalPages': json['totalPages'] == null ? undefined : json['totalPages'],
         'totalElements': json['totalElements'] == null ? undefined : json['totalElements'],
-        'numberOfElements': json['numberOfElements'] == null ? undefined : json['numberOfElements'],
+        'totalPages': json['totalPages'] == null ? undefined : json['totalPages'],
         'pageable': json['pageable'] == null ? undefined : PageableObjectFromJSON(json['pageable']),
         'sort': json['sort'] == null ? undefined : SortObjectFromJSON(json['sort']),
         'first': json['first'] == null ? undefined : json['first'],
         'last': json['last'] == null ? undefined : json['last'],
+        'numberOfElements': json['numberOfElements'] == null ? undefined : json['numberOfElements'],
         'size': json['size'] == null ? undefined : json['size'],
         'content': json['content'] == null ? undefined : ((json['content'] as Array<any>).map(WebhookCompanyInvitationAcceptedFromJSON)),
         'number': json['number'] == null ? undefined : json['number'],
@@ -151,13 +151,13 @@ export function PageWebhookCompanyInvitationAcceptedToJSONTyped(value?: PageWebh
 
     return {
 
-        'totalPages': value['totalPages'],
         'totalElements': value['totalElements'],
-        'numberOfElements': value['numberOfElements'],
+        'totalPages': value['totalPages'],
         'pageable': PageableObjectToJSON(value['pageable']),
         'sort': SortObjectToJSON(value['sort']),
         'first': value['first'],
         'last': value['last'],
+        'numberOfElements': value['numberOfElements'],
         'size': value['size'],
         'content': value['content'] == null ? undefined : ((value['content'] as Array<any>).map(WebhookCompanyInvitationAcceptedToJSON)),
         'number': value['number'],
